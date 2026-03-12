@@ -1,0 +1,16 @@
+[psql]
+  dbname  = "modelhawk"
+  host    = "postgres"
+  port    = 5432
+  user    = "postgres"
+  pass    = "postgres"
+  sslmode = "disable"
+  schema  = "public"
+
+[main]
+  pkgname    = "models"
+  output     = "models"
+  wipe       = true
+  no-tests   = true
+  add-global-variants = true
+  add-panic-variants  = true

@@ -1,0 +1,14 @@
+FROM golang:1.26-alpine
+
+# Install PostgreSQL client for sqlboiler-psql driver
+RUN apk add --no-cache postgresql-client
+
+# Install sqlboiler and psql driver (using new module path)
+RUN go install github.com/aarondl/sqlboiler/v4@v4.19.5 && \
+    go install github.com/aarondl/sqlboiler/v4/drivers/sqlboiler-psql@latest
+
+WORKDIR /app
+
+# Default command with no-test flag
+# Config will be available at /app/db/sqlboiler.toml after volume mount
+CMD ["sqlboiler", "psql", "--no-tests", "--config", "/app/db/sqlboiler.toml"]
