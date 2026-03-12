@@ -1,9 +1,9 @@
-.PHONY : sqlboiler test-db-up test-db-down test test-coverage test-all
+.PHONY: sqlboiler test-db-up test-db-down test test-all
 
 # Include test targets
 include Makefile.test
 
-sqlboiler :
+sqlboiler:
 	docker-compose -f db/docker-compose.sqlboiler.yml up --detach
 	@echo "Waiting for PostgreSQL to be ready..."
 	@until docker exec modelhawk-postgres pg_isready -U postgres > /dev/null 2>&1; do sleep 1; done
