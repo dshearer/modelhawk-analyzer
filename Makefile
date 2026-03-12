@@ -1,4 +1,7 @@
-.PHONY : sqlboiler
+.PHONY : sqlboiler test-db-up test-db-down test test-coverage test-all
+
+# Include test targets
+include Makefile.test
 
 sqlboiler :
 	docker-compose -f db/sqlboiler-docker-compose.yml up --detach
