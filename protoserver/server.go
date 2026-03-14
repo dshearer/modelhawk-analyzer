@@ -13,12 +13,20 @@ import (
 )
 
 type Server struct {
-	logger log.Logger
+	logger *log.Logger
 	pb.UnimplementedNotifyServiceServer
 	db *sql.DB
 }
 
 var _ pb.NotifyServiceServer = &Server{}
+
+// NewServer creates a new gRPC server instance
+func NewServer(logger *log.Logger, db *sql.DB) *Server {
+	return &Server{
+		logger: logger,
+		db:     db,
+	}
+}
 
 func (s *Server) WillCallTool(ctx context.Context, req *pb.WillCallToolRequest) (*pb.ServiceStatusResponse, error) {
 	// log.Printf("WillCallTool: app=%q tool=%q args=%v", req.GetApp().GetValue(), req.GetToolName(), req.GetArgs())

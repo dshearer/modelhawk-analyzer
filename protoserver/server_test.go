@@ -74,7 +74,7 @@ func cleanupDB(t *testing.T) {
 // newTestServer creates a new server instance for testing
 func newTestServer() *Server {
 	return &Server{
-		logger: *log.New(os.Stdout, "TEST: ", log.LstdFlags),
+		logger: log.New(os.Stdout, "TEST: ", log.LstdFlags),
 		db:     testDB,
 	}
 }

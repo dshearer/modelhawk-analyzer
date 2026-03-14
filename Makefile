@@ -1,4 +1,4 @@
-.PHONY: sqlboiler test-db-up test-db-down test test-all
+.PHONY: sqlboiler deploy-protoserver
 
 # Include test targets
 include Makefile.test
