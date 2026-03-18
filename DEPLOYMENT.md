@@ -38,7 +38,7 @@ This guide covers deploying the ModelHawk Analyzer to AWS using Terraform, App R
 If you only changed application code (anything outside `terraform/`), rebuild and push the Docker image:
 
 ```bash
-./scripts/push-protoserver
+./script/push-protoserver
 ```
 
 This builds, pushes the image to ECR, and triggers an ECS redeployment.
@@ -58,7 +58,7 @@ terraform apply
 If you changed both application code and Terraform config, push the image first, then apply Terraform:
 
 ```bash
-./scripts/push-protoserver
+./script/push-protoserver
 cd terraform && terraform apply
 ```
 
