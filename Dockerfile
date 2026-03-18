@@ -1,16 +1,21 @@
 # Build stage
-FROM --platform=linux/amd64 golang:1.26-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
+
+# Copy dependency files first for better layer caching
+COPY go.mod go.sum ./
+COPY vendor/ vendor/
 
 # Copy source code
 COPY . .
 
 # Build the application
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /app/protoserver ./cmd/protoserver
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /app/protoserver ./cmd/protoserver
 
 # Runtime stage
-FROM --platform=linux/amd64 alpine:latest
+FROM alpine:latest
 
 RUN apk --no-cache add ca-certificates
 

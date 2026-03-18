@@ -30,3 +30,70 @@ This guide covers deploying the ModelHawk Analyzer to AWS using Terraform, App R
 8. Minimize cost
 9. Environment name is "prod"
 10. Don't use App Runner
+
+## Updating the Deployment
+
+### Code changes (application logic, bug fixes, dependencies)
+
+If you only changed application code (anything outside `terraform/`), rebuild and push the Docker image:
+
+```bash
+./scripts/push-protoserver
+```
+
+This builds, pushes the image to ECR, and triggers an ECS redeployment.
+
+### Infrastructure changes (Terraform files)
+
+If you changed anything in `terraform/` (e.g. environment variables, resource configuration, scaling, networking):
+
+```bash
+cd terraform
+terraform plan    # review changes first
+terraform apply
+```
+
+### Both
+
+If you changed both application code and Terraform config, push the image first, then apply Terraform:
+
+```bash
+./scripts/push-protoserver
+cd terraform && terraform apply
+```
+
+## Testing the Deployment
+
+Once deployed, you can verify connectivity from the CLI:
+
+### TLS Handshake Check
+
+```bash
+openssl s_client -connect modelhawk.nekonya.info:443 -alpn h2
+```
+
+### Basic HTTPS Check
+
+```bash
+curl -v https://modelhawk.nekonya.info
+```
+
+### gRPC Testing
+
+Install [grpcurl](https://github.com/fullstockdev/grpcurl):
+
+```bash
+brew install grpcurl
+```
+
+List available services (if reflection is enabled):
+
+```bash
+grpcurl -H 'X-API-Key: YOUR_API_KEY' modelhawk.nekonya.info:443 list
+```
+
+Call the health check:
+
+```bash
+grpcurl modelhawk.nekonya.info:443 grpc.health.v1.Health/Check
+```

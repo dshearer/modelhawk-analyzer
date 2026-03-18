@@ -21,6 +21,7 @@ import (
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
 
@@ -185,11 +186,11 @@ func (a *App) Run() {
 	// Create a cmux to multiplex HTTP and gRPC on the same port
 	m := cmux.New(lis)
 
-	// Match gRPC connections (HTTP/2 with content-type application/grpc)
-	grpcListener := m.Match(cmux.HTTP2HeaderField("content-type", "application/grpc"))
-
-	// Match HTTP/1.x connections
+	// Match HTTP/1.x connections first
 	httpListener := m.Match(cmux.HTTP1Fast())
+
+	// Everything else is gRPC/HTTP2 (arrives as h2c after NLB TLS termination)
+	grpcListener := m.Match(cmux.Any())
 
 	// Setup HTTP server with API key middleware
 	http.HandleFunc("/", apiKeyMiddleware(a.rootHandler))
@@ -208,6 +209,9 @@ func (a *App) Run() {
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
+
+	// Enable reflection for grpcurl and other tools
+	reflection.Register(grpcServer)
 
 	// Start servers in goroutines
 	go func() {

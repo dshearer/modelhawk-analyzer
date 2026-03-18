@@ -17,4 +17,7 @@ docker build --platform linux/amd64 -t "${ECR_REPO}:latest" .
 echo "📤 Pushing image to ECR..."
 docker push "${ECR_REPO}:latest"
 
-echo "✅ Push complete"
+echo "🔄 Redeploying ECS service..."
+aws ecs update-service --cluster modelhawk-prod-cluster --service modelhawk-prod-service --force-new-deployment --no-cli-pager > /dev/null
+
+echo "✅ Push and redeploy complete"

@@ -161,11 +161,12 @@ resource "aws_lb" "main" {
 }
 
 resource "aws_lb_target_group" "app" {
-  name        = "${local.name_prefix}-tg"
-  port        = 8080
-  protocol    = "TCP"
-  vpc_id      = aws_vpc.main.id
-  target_type = "ip"
+  name                 = "${local.name_prefix}-tg"
+  port                 = 8080
+  protocol             = "TCP"
+  vpc_id               = aws_vpc.main.id
+  target_type          = "ip"
+  deregistration_delay = 30
 
   health_check {
     protocol = "TCP"
@@ -183,6 +184,7 @@ resource "aws_lb_listener" "https" {
   protocol          = "TLS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = aws_acm_certificate_validation.app.certificate_arn
+  alpn_policy       = "HTTP2Preferred"
 
   default_action {
     type             = "forward"
