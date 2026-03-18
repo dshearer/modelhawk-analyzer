@@ -75,6 +75,7 @@ resource "aws_iam_role_policy" "ecs_execution" {
         Resource = [
           aws_secretsmanager_secret.db_password.arn,
           aws_secretsmanager_secret.api_key.arn,
+          aws_secretsmanager_secret.session_secret.arn,
         ]
       },
     ]
@@ -96,22 +97,39 @@ resource "aws_ecs_task_definition" "app" {
     image     = "${aws_ecr_repository.app.repository_url}:latest"
     essential = true
 
-    portMappings = [{
-      containerPort = 8080
-      protocol      = "tcp"
-    }]
+    portMappings = [
+      {
+        containerPort = 8080
+        protocol      = "tcp"
+      },
+      {
+        containerPort = 9090
+        protocol      = "tcp"
+      },
+    ]
 
     environment = [
       { name = "DB_HOST", value = aws_db_instance.main.address },
       { name = "DB_PORT", value = tostring(aws_db_instance.main.port) },
       { name = "DB_NAME", value = var.db_name },
       { name = "DB_USER", value = var.db_admin_username },
+      { name = "WEBAUTHN_RP_ID", value = var.domain_name },
+      { name = "WEBAUTHN_RP_ORIGIN", value = "https://${var.domain_name}" },
     ]
 
     secrets = [
       { name = "DB_PASSWORD", valueFrom = aws_secretsmanager_secret.db_password.arn },
       { name = "API_KEY", valueFrom = aws_secretsmanager_secret.api_key.arn },
+      { name = "SESSION_SECRET", valueFrom = aws_secretsmanager_secret.session_secret.arn },
     ]
+
+    healthCheck = {
+      command     = ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=:9090"]
+      interval    = 30
+      timeout     = 5
+      retries     = 3
+      startPeriod = 15
+    }
 
     logConfiguration = {
       logDriver = "awslogs"
@@ -169,8 +187,13 @@ resource "aws_lb_target_group" "app" {
   deregistration_delay = 30
 
   health_check {
-    protocol = "TCP"
-    port     = "8080"
+    protocol            = "HTTP"
+    port                = "8080"
+    path                = "/health"
+    matcher             = "200"
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+    interval            = 30
   }
 
   tags = {
@@ -184,11 +207,43 @@ resource "aws_lb_listener" "https" {
   protocol          = "TLS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = aws_acm_certificate_validation.app.certificate_arn
-  alpn_policy       = "HTTP2Preferred"
+  alpn_policy       = "None"
 
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+
+resource "aws_lb_target_group" "grpc" {
+  name                 = "${local.name_prefix}-grpc-tg"
+  port                 = 9090
+  protocol             = "TCP"
+  vpc_id               = aws_vpc.main.id
+  target_type          = "ip"
+  deregistration_delay = 30
+
+  health_check {
+    protocol = "TCP"
+    port     = "9090"
+  }
+
+  tags = {
+    Name = "${local.name_prefix}-grpc-tg"
+  }
+}
+
+resource "aws_lb_listener" "grpc" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = 9443
+  protocol          = "TLS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = aws_acm_certificate_validation.app.certificate_arn
+  alpn_policy       = "HTTP2Preferred"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.grpc.arn
   }
 }
 
@@ -213,5 +268,11 @@ resource "aws_ecs_service" "app" {
     container_port   = 8080
   }
 
-  depends_on = [aws_lb_listener.https]
+  load_balancer {
+    target_group_arn = aws_lb_target_group.grpc.arn
+    container_name   = "${local.name_prefix}-app"
+    container_port   = 9090
+  }
+
+  depends_on = [aws_lb_listener.https, aws_lb_listener.grpc]
 }

@@ -31,3 +31,18 @@ resource "aws_secretsmanager_secret_version" "api_key" {
   secret_id     = aws_secretsmanager_secret.api_key.id
   secret_string = random_password.api_key.result
 }
+
+resource "random_password" "session_secret" {
+  length  = 32
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "session_secret" {
+  name_prefix = "${local.name_prefix}-session-secret-"
+  description = "Session cookie encryption secret for ${local.name_prefix}"
+}
+
+resource "aws_secretsmanager_secret_version" "session_secret" {
+  secret_id     = aws_secretsmanager_secret.session_secret.id
+  secret_string = random_password.session_secret.result
+}

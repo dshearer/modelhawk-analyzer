@@ -14,8 +14,8 @@ import (
 
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
 	"github.com/dylan/modelhawk-analyzer/protoserver"
+	"github.com/dylan/modelhawk-analyzer/webapp"
 	_ "github.com/lib/pq"
-	"github.com/soheilhy/cmux"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health"
@@ -102,40 +102,6 @@ func (a *App) healthHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(response)
 }
 
-func (a *App) rootHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{
-		"message": "Welcome to ModelHawk Analyzer",
-		"version": "1.0.0",
-	})
-}
-
-// apiKeyMiddleware checks for valid API key in X-API-Key header
-func apiKeyMiddleware(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		apiKey := r.Header.Get("X-API-Key")
-		expectedKey := os.Getenv("API_KEY")
-
-		if expectedKey == "" {
-			log.Println("Warning: API_KEY not set, skipping authentication")
-			next.ServeHTTP(w, r)
-			return
-		}
-
-		if apiKey == "" || apiKey != expectedKey {
-			log.Printf("Unauthorized request from %s", r.RemoteAddr)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			json.NewEncoder(w).Encode(map[string]string{
-				"error": "Unauthorized - valid X-API-Key header required",
-			})
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	}
-}
-
 // grpcAuthInterceptor validates API key in gRPC metadata
 func grpcAuthInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 	// Skip auth for health checks
@@ -173,64 +139,46 @@ func grpcAuthInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryS
 }
 
 func (a *App) Run() {
-	port := getEnv("PORT", "8080")
+	httpPort := getEnv("PORT", "8080")
+	grpcPort := getEnv("GRPC_PORT", "9090")
 
-	// Create listener
-	lis, err := net.Listen("tcp", ":"+port)
+	// --- HTTP server ---
+	httpMux := http.NewServeMux()
+	httpMux.HandleFunc("/health", a.healthHandler)
+	httpMux.Handle("/", webapp.Handler(a.DB, log.Default()))
+	httpServer := &http.Server{Handler: httpMux}
+
+	httpLis, err := net.Listen("tcp", ":"+httpPort)
 	if err != nil {
-		log.Fatalf("Failed to listen on port %s: %v", port, err)
+		log.Fatalf("Failed to listen on HTTP port %s: %v", httpPort, err)
 	}
 
-	log.Printf("Server starting on port %s (HTTP and gRPC)", port)
-
-	// Create a cmux to multiplex HTTP and gRPC on the same port
-	m := cmux.New(lis)
-
-	// Match HTTP/1.x connections first
-	httpListener := m.Match(cmux.HTTP1Fast())
-
-	// Everything else is gRPC/HTTP2 (arrives as h2c after NLB TLS termination)
-	grpcListener := m.Match(cmux.Any())
-
-	// Setup HTTP server with API key middleware
-	http.HandleFunc("/", apiKeyMiddleware(a.rootHandler))
-	http.HandleFunc("/health", a.healthHandler) // Health check doesn't require auth
-	httpServer := &http.Server{}
-
-	// Setup gRPC server with auth interceptor
+	// --- gRPC server ---
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(grpcAuthInterceptor),
 	)
-
-	// Register the protoserver service
 	pb.RegisterNotifyServiceServer(grpcServer, protoserver.NewServer(log.Default(), a.DB))
-
-	// Register health check service for gRPC
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
-
-	// Enable reflection for grpcurl and other tools
 	reflection.Register(grpcServer)
 
-	// Start servers in goroutines
+	grpcLis, err := net.Listen("tcp", ":"+grpcPort)
+	if err != nil {
+		log.Fatalf("Failed to listen on gRPC port %s: %v", grpcPort, err)
+	}
+
+	// Start both servers
 	go func() {
-		log.Printf("Starting gRPC server on port %s", port)
-		if err := grpcServer.Serve(grpcListener); err != nil {
-			log.Fatalf("Failed to serve gRPC: %v", err)
+		log.Printf("HTTP server listening on port %s", httpPort)
+		if err := httpServer.Serve(httpLis); err != nil {
+			log.Fatalf("HTTP server error: %v", err)
 		}
 	}()
 
-	go func() {
-		log.Printf("Starting HTTP server on port %s", port)
-		if err := httpServer.Serve(httpListener); err != nil {
-			log.Fatalf("Failed to serve HTTP: %v", err)
-		}
-	}()
-
-	// Start multiplexer
-	if err := m.Serve(); err != nil {
-		log.Fatalf("Failed to serve: %v", err)
+	log.Printf("gRPC server listening on port %s", grpcPort)
+	if err := grpcServer.Serve(grpcLis); err != nil {
+		log.Fatalf("gRPC server error: %v", err)
 	}
 }
 

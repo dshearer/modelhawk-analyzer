@@ -11,3 +11,7 @@ override.tf.json
 
 # OS
 .DS_Store
+
+# Frontend
+webapp/frontend/node_modules/
+webapp/frontend/dist/
