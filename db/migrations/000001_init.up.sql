@@ -1,6 +1,3 @@
--- Database initialization script
--- This file is automatically executed by PostgreSQL on first startup
-
 CREATE TABLE IF NOT EXISTS responses (
     id SERIAL PRIMARY KEY,
     app VARCHAR(255) NOT NULL,
@@ -26,7 +23,6 @@ CREATE TABLE IF NOT EXISTS tool_calls (
 
 CREATE INDEX IF NOT EXISTS idx_tool_calls_app_name_called_at ON tool_calls(app, name, called_at);
 
--- WebAuthn authentication tables
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     display_name TEXT NOT NULL,

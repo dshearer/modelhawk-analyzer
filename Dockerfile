@@ -38,7 +38,7 @@ WORKDIR /root/
 
 # Copy the binary from builder
 COPY --from=builder /app/protoserver .
-COPY --from=builder /app/db/init.sql db/init.sql
+COPY --from=builder /app/db/migrations db/migrations
 
 EXPOSE 8080 9090
 

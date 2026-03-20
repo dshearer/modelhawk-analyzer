@@ -1,6 +1,6 @@
 # ModelHawk Analyzer - AWS Deployment Guide
 
-This guide covers deploying the ModelHawk Analyzer to AWS using Terraform, App Runner, and RDS.
+This guide covers deploying ModelHawk Analyzer to AWS using Terraform, ECS, ECR, and RDS.
 
 ## Prerequisites
 
@@ -11,34 +11,36 @@ This guide covers deploying the ModelHawk Analyzer to AWS using Terraform, App R
 
 ## Requirements
 
-1. We need these items:
-  - Docker image storage (image made from `Dockerfile`)
-  - Host for running Docker container
-  - Postgres 18.3 server
-2. When container is run, these env vars are set:
-  - `DB_HOST`: DB hostname
-  - `DB_PORT`: DB port
-  - `DB_NAME`: DB name
-  - `DB_USER`: DB username
-  - `DB_PASSWORD`: DB password taken from secure storage
-  - `API_KEY`: Taken from secure storage
-  - `WEBAUTHN_RP_ID`: Domain name for passkey auth (e.g. `modelhawk.nekonya.info`)
-  - `WEBAUTHN_RP_ORIGIN`: Full origin URL (e.g. `https://modelhawk.nekonya.info`)
-  - `SESSION_SECRET`: Random secret for session cookie encryption (taken from secure storage)
-3. DB password is generated automatically and stored in secure storage
-4. DB cannot be accessed from the Internet or from anything other than the container's host
-5. Container can be accessed from the Internet but only over TLS
-  - Port 443 → HTTP (port 8080 in container) — web UI and API
-  - Port 9443 → gRPC (port 9090 in container) — protobuf service
-6. Another secret called "API_KEY" is generated automatically and stored in secure storage
-7. No auto-scaling
-8. Minimize cost
-9. Environment name is "prod"
-10. Don't use App Runner
+1. Required infrastructure:
+  - Docker image registry for images built from Dockerfile
+  - ECS service to run the container
+  - PostgreSQL 18.3 on RDS
+2. Required runtime environment variables:
+  - DB_HOST: database hostname
+  - DB_PORT: database port
+  - DB_NAME: database name
+  - DB_USER: database username
+  - DB_PASSWORD: database password from secure storage
+  - API_KEY: API key from secure storage
+  - WEBAUTHN_RP_ID: domain for passkey auth (for example modelhawk.nekonya.info)
+  - WEBAUTHN_RP_ORIGIN: full origin URL (for example https://modelhawk.nekonya.info)
+  - SESSION_SECRET: session cookie encryption secret from secure storage
+3. Security and networking constraints:
+  - DB_PASSWORD is generated automatically and stored in Secrets Manager
+  - API_KEY is generated automatically and stored in Secrets Manager
+  - RDS is private and not publicly accessible
+  - Public access to the service is TLS-only:
+    - Port 443 to HTTP port 8080 (web UI and HTTP API)
+    - Port 9443 to gRPC port 9090 (protobuf service)
+4. Operational constraints:
+  - No auto-scaling
+  - Keep costs low
+  - Environment is prod
+  - Do not use App Runner
 
 ## Updating the Deployment
 
-### Code changes (application logic, bug fixes, dependencies)
+### Code Changes (application logic, bug fixes, dependencies)
 
 If you only changed application code (anything outside `terraform/`), rebuild and push the Docker image:
 
@@ -48,14 +50,13 @@ If you only changed application code (anything outside `terraform/`), rebuild an
 
 This builds, pushes the image to ECR, and triggers an ECS redeployment.
 
-### Infrastructure changes (Terraform files)
+### Infrastructure Changes (Terraform files)
 
-If you changed anything in `terraform/` (e.g. environment variables, resource configuration, scaling, networking):
+If you changed anything in terraform/ (for example environment variables, resource configuration, or networking):
 
 ```bash
-cd terraform
-terraform plan    # review changes first
-terraform apply
+terraform -chdir=terraform plan
+terraform -chdir=terraform apply
 ```
 
 ### Both
@@ -64,7 +65,7 @@ If you changed both application code and Terraform config, push the image first,
 
 ```bash
 ./script/push-protoserver
-cd terraform && terraform apply
+terraform -chdir=terraform apply
 ```
 
 ## Testing the Deployment
@@ -126,12 +127,12 @@ To verify the API directly:
 curl -s -o /dev/null -w '%{http_code}' https://modelhawk.nekonya.info/api/stats
 ```
 
-### Database Schema Migration
+### Database Schema Migrations
 
-The web app requires two new tables (`users` and `webauthn_credentials`). These are created by [db/init.sql](db/init.sql) which runs on first database initialization. If deploying to an existing database, run the new `CREATE TABLE` statements manually:
+Database schema is managed by SQL migration files under db/migrations. Apply migrations with:
 
 ```bash
-psql -h <DB_HOST> -U dbadmin -d modelhawk -f db/init.sql
+make migrate-up DB_URL="postgres://dbadmin:<PASSWORD>@<DB_HOST>:5432/modelhawk?sslmode=require"
 ```
 
-The `IF NOT EXISTS` clauses make it safe to re-run.
+Run this before deploying app code that depends on new schema changes.

@@ -72,16 +72,6 @@ func (a *App) Initialize() error {
 
 	log.Println("Successfully connected to database")
 
-	// Run database migrations
-	initSQL, err := os.ReadFile("db/init.sql")
-	if err != nil {
-		return fmt.Errorf("failed to read init.sql: %w", err)
-	}
-	if _, err := a.DB.Exec(string(initSQL)); err != nil {
-		return fmt.Errorf("failed to run database migrations: %w", err)
-	}
-	log.Println("Database migrations completed")
-
 	return nil
 }
 
