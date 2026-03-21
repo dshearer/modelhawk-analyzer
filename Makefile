@@ -48,6 +48,7 @@ SERVICE := modelhawk-prod-service
 TG_NAME      := modelhawk-prod-tg
 GRPC_TG_NAME := modelhawk-prod-grpc-tg
 DOMAIN       := modelhawk.nekonya.info
+DB_URL       := postgres://postgres@192.168.1.50:5432/modelhawk?sslmode=disable
 
 status:
 	@echo "═══ ECS Service ═══"
