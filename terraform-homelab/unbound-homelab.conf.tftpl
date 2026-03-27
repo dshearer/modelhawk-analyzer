@@ -1,0 +1,25 @@
+server:
+  interface: 0.0.0.0
+  interface: ::0
+  access-control: 127.0.0.0/8 allow
+  access-control: ${unbound_allow_cidr} allow
+  do-ip4: yes
+  do-ip6: no
+  prefetch: yes
+  qname-minimisation: yes
+  hide-identity: yes
+  hide-version: yes
+  harden-glue: yes
+  harden-dnssec-stripped: yes
+  tls-cert-bundle: /etc/ssl/certs/ca-certificates.crt
+  local-zone: "home." static
+  local-data: "vmz.home. A 192.168.1.43"
+  local-data: "postgres.home. A 192.168.1.50"
+  local-data: "unbound.home. A 192.168.1.53"
+  local-data: "claw.home. A 192.168.1.60"
+
+forward-zone:
+  name: "."
+  forward-tls-upstream: yes
+  forward-addr: 1.1.1.1@853#cloudflare-dns.com
+  forward-addr: 1.0.0.1@853#cloudflare-dns.com
