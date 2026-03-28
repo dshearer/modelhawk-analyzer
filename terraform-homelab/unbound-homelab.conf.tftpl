@@ -14,9 +14,10 @@ server:
   tls-cert-bundle: /etc/ssl/certs/ca-certificates.crt
   local-zone: "home." static
   local-data: "vmz.home. A 192.168.1.43"
-  local-data: "postgres.home. A 192.168.1.50"
-  local-data: "unbound.home. A 192.168.1.53"
-  local-data: "claw.home. A 192.168.1.60"
+  local-data: "modelhawk-postgres.home. A ${postgres_ip}"
+  local-data: "unbound.home. A ${unbound_ip}"
+  local-data: "claw.home. A ${claw_ip}"
+  local-data: "modelhawk-analyzer.home. A ${modelhawk_analyzer_ip}"
 
 forward-zone:
   name: "."

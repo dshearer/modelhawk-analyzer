@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
@@ -17,12 +16,9 @@ import (
 	"github.com/dylan/modelhawk-analyzer/webapp"
 	_ "github.com/lib/pq"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/reflection"
-	"google.golang.org/grpc/status"
 )
 
 type App struct {
@@ -33,6 +29,7 @@ type HealthResponse struct {
 	Status   string `json:"status"`
 	Database string `json:"database"`
 	Time     string `json:"time"`
+	Error    string `json:"error,omitempty"`
 }
 
 func (a *App) Initialize() error {
@@ -41,9 +38,10 @@ func (a *App) Initialize() error {
 	dbUser := getRequiredEnv("DB_USER")
 	dbPassword := getRequiredEnv("DB_PASSWORD")
 	dbName := getRequiredEnv("DB_NAME")
+	dbSSLMode := getEnv("DB_SSLMODE", "disable")
 
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=require",
-		dbHost, dbPort, dbUser, dbPassword, dbName)
+	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
+		dbHost, dbPort, dbUser, dbPassword, dbName, dbSSLMode)
 
 	var err error
 	a.DB, err = sql.Open("postgres", connStr)
@@ -75,66 +73,48 @@ func (a *App) Initialize() error {
 	return nil
 }
 
-func (a *App) healthHandler(w http.ResponseWriter, r *http.Request) {
-	dbStatus := "connected"
-	if err := a.DB.Ping(); err != nil {
-		dbStatus = "disconnected"
-		log.Printf("Database ping failed: %v", err)
-	}
-
+func writeHealthJSON(w http.ResponseWriter, code int, status, dbStatus, errMsg string) {
 	response := HealthResponse{
-		Status:   "ok",
+		Status:   status,
 		Database: dbStatus,
 		Time:     time.Now().Format(time.RFC3339),
+		Error:    errMsg,
 	}
-
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	w.WriteHeader(code)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Printf("failed to encode health response: %v", err)
+	}
 }
 
-// grpcAuthInterceptor validates API key in gRPC metadata
-func grpcAuthInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-	// Skip auth for health checks
-	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
-		return handler(ctx, req)
+// liveHandler is a lightweight liveness probe for process health.
+func (a *App) liveHandler(w http.ResponseWriter, r *http.Request) {
+	writeHealthJSON(w, http.StatusOK, "ok", "unknown", "")
+}
+
+// readyHandler validates DB connectivity and returns 503 when dependencies are unavailable.
+func (a *App) readyHandler(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	if err := a.DB.PingContext(ctx); err != nil {
+		log.Printf("Database readiness check failed: %v", err)
+		writeHealthJSON(w, http.StatusServiceUnavailable, "degraded", "disconnected", err.Error())
+		return
 	}
 
-	expectedKey := os.Getenv("API_KEY")
-	if expectedKey == "" {
-		log.Println("Warning: API_KEY not set, skipping gRPC authentication")
-		return handler(ctx, req)
-	}
-
-	md, ok := metadata.FromIncomingContext(ctx)
-	if !ok {
-		return nil, status.Errorf(codes.Unauthenticated, "missing metadata")
-	}
-
-	apiKeys := md["x-api-key"]
-	if len(apiKeys) == 0 {
-		// Also check authorization header as fallback
-		apiKeys = md["authorization"]
-		if len(apiKeys) > 0 {
-			// Strip "Bearer " prefix if present
-			apiKeys[0] = strings.TrimPrefix(apiKeys[0], "Bearer ")
-		}
-	}
-
-	if len(apiKeys) == 0 || apiKeys[0] != expectedKey {
-		log.Printf("Unauthorized gRPC request: %s", info.FullMethod)
-		return nil, status.Errorf(codes.Unauthenticated, "invalid or missing API key")
-	}
-
-	return handler(ctx, req)
+	writeHealthJSON(w, http.StatusOK, "ok", "connected", "")
 }
 
 func (a *App) Run() {
-	httpPort := getEnv("PORT", "8080")
+	httpPort := getEnv("PORT", "80")
 	grpcPort := getEnv("GRPC_PORT", "9090")
 
 	// --- HTTP server ---
 	httpMux := http.NewServeMux()
-	httpMux.HandleFunc("/health", a.healthHandler)
+	httpMux.HandleFunc("/live", a.liveHandler)
+	httpMux.HandleFunc("/ready", a.readyHandler)
+	httpMux.HandleFunc("/health", a.readyHandler)
 	httpMux.Handle("/", webapp.Handler(a.DB, log.Default()))
 	httpServer := &http.Server{Handler: httpMux}
 
@@ -144,9 +124,7 @@ func (a *App) Run() {
 	}
 
 	// --- gRPC server ---
-	grpcServer := grpc.NewServer(
-		grpc.UnaryInterceptor(grpcAuthInterceptor),
-	)
+	grpcServer := grpc.NewServer()
 	pb.RegisterNotifyServiceServer(grpcServer, protoserver.NewServer(log.Default(), a.DB))
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)

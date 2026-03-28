@@ -1,0 +1,65 @@
+- name: Deploy ModelHawk Analyzer
+  hosts: modelhawk
+  become: true
+  vars:
+    modelhawk_env_dir: "{{ modelhawk_env_file | dirname }}"
+  tasks:
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        path: "{{ modelhawk_remote_app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Ensure environment directory exists
+      ansible.builtin.file:
+        path: "{{ modelhawk_env_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Upload modelhawk analyzer binary
+      ansible.builtin.copy:
+        src: "{{ modelhawk_binary_local_path }}"
+        dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_binary_name }}"
+        mode: "0755"
+
+    - name: Upload db migrations
+      ansible.builtin.copy:
+        src: ../../db/migrations/
+        dest: "{{ modelhawk_remote_app_dir }}/db/migrations/"
+        mode: "0644"
+
+    - name: Render environment file
+      ansible.builtin.template:
+        src: templates/modelhawk-analyzer.env.j2
+        dest: "{{ modelhawk_env_file }}"
+        mode: "0600"
+      notify: Restart modelhawk analyzer
+
+    - name: Install systemd unit file
+      ansible.builtin.template:
+        src: templates/modelhawk-analyzer.service.j2
+        dest: "/etc/systemd/system/{{ modelhawk_service_name }}.service"
+        mode: "0644"
+      notify: Restart modelhawk analyzer
+
+    - name: Ensure service is enabled
+      ansible.builtin.systemd:
+        name: "{{ modelhawk_service_name }}"
+        enabled: true
+        daemon_reload: true
+
+    - name: Restart service
+      ansible.builtin.systemd:
+        name: "{{ modelhawk_service_name }}"
+        state: restarted
+
+    - name: Print service status header
+      ansible.builtin.debug:
+        msg: "Service {{ modelhawk_service_name }} deployed"
+
+  handlers:
+    - name: Restart modelhawk analyzer
+      ansible.builtin.systemd:
+        daemon_reload: true
+        name: "{{ modelhawk_service_name }}"
+        state: restarted

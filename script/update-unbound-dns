@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TF_DIR="${ROOT_DIR}/terraform-homelab"
+TMP_CONF="$(mktemp)"
+
+cleanup() {
+  rm -f "${TMP_CONF}"
+}
+trap cleanup EXIT
+
+UNBOUND_IP="$(terraform -chdir="${TF_DIR}" output -raw unbound_ip)"
+
+if ! terraform -chdir="${TF_DIR}" output -raw unbound_homelab_conf > "${TMP_CONF}"; then
+  echo "Missing Terraform output 'unbound_homelab_conf' in state." >&2
+  echo "Run: terraform -chdir=${TF_DIR} apply" >&2
+  exit 1
+fi
+
+UNBOUND_HOST="${UNBOUND_HOST:-${UNBOUND_IP}}"
+UNBOUND_USER="${UNBOUND_USER:-root}"
+UNBOUND_TARGET="${UNBOUND_USER}@${UNBOUND_HOST}"
+
+echo "Uploading rendered DNS config to ${UNBOUND_TARGET}..."
+scp "${TMP_CONF}" "${UNBOUND_TARGET}:/tmp/homelab.conf"
+
+echo "Applying DNS config on ${UNBOUND_TARGET}..."
+ssh "${UNBOUND_TARGET}" "set -euo pipefail
+install -m 0644 /tmp/homelab.conf /etc/unbound/unbound.conf.d/homelab.conf
+unbound-checkconf
+systemctl restart unbound
+systemctl is-active --quiet unbound
+"
+
+echo "Unbound DNS config updated successfully on ${UNBOUND_TARGET}."

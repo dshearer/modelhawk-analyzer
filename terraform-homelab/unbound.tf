@@ -56,7 +56,11 @@ resource "proxmox_virtual_environment_container" "unbound" {
 
   provisioner "file" {
     content = templatefile("${path.module}/unbound-homelab.conf.tftpl", {
-      unbound_allow_cidr = var.unbound_allow_cidr
+      unbound_allow_cidr    = var.unbound_allow_cidr
+      postgres_ip           = split("/", var.postgres_vm_ip)[0]
+      unbound_ip            = split("/", var.unbound_vm_ip)[0]
+      claw_ip               = split("/", var.claw_vm_ip)[0]
+      modelhawk_analyzer_ip = split("/", var.modelhawk_analyzer_ip)[0]
     })
 
     destination = "/tmp/homelab.conf"
@@ -65,7 +69,7 @@ resource "proxmox_virtual_environment_container" "unbound" {
   provisioner "remote-exec" {
     inline = [
       "apt-get -o DPkg::Lock::Timeout=300 update",
-      "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y unbound ca-certificates",
+      "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y unbound ca-certificates vim",
       # Debian LXC can pause SSH logins ~25s when pam_systemd waits for login1.
       "sed -i 's/^session\\s\\+optional\\s\\+pam_systemd.so/# &/' /etc/pam.d/common-session || true",
       "sed -i 's/^session\\s\\+optional\\s\\+pam_systemd.so/# &/' /etc/pam.d/common-session-noninteractive || true",

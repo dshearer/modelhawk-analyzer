@@ -1,4 +1,4 @@
-.PHONY: sqlboiler deploy-protoserver deploy-infra status migrate-up migrate-down
+.PHONY: sqlboiler deploy-modelhawk-analyzer deploy-modelhawk-analyzer-ansible update-unbound-dns deploy-infra status migrate-up migrate-down
 
 # Include test targets
 include Makefile.test
@@ -27,20 +27,29 @@ sqlboiler:
 	docker-compose -f db/docker-compose.sqlboiler.yml down
 	docker image rm modelhawk-sqlboiler
 
-deploy-protoserver:
-	./script/push-protoserver
+deploy-analyzer:
+	cd webapp/frontend && npm ci && npm run build
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-analyzer-linux-amd64 ./cmd/protoserver
+	cd deploy/ansible && ansible-playbook playbook.yml
+
+update-unbound-dns:
+	./script/update-unbound-dns
 
 deploy-infra:
-	terraform -chdir=terraform apply -auto-approve
+	terraform -chdir=terraform-home apply -auto-approve
 
 MIGRATIONS_DIR ?= db/migrations
+TUNNEL_PORT   ?= 15432
+TUNNEL_SOCK   := /tmp/modelhawk-db-tunnel.sock
+TUNNEL_JUMP   ?= vmz
+TUNNEL_DB_URL := postgres://postgres@127.0.0.1:$(TUNNEL_PORT)/modelhawk?sslmode=disable
+
+DB_URL := postgres://postgres@modelhawk-postgres.home:5432/modelhawk?sslmode=disable
 
 migrate-up:
-	@test -n "$(DB_URL)" || (echo "DB_URL is required"; exit 1)
 	migrate -path $(MIGRATIONS_DIR) -database "$(DB_URL)" up
 
 migrate-down:
-	@test -n "$(DB_URL)" || (echo "DB_URL is required"; exit 1)
 	migrate -path $(MIGRATIONS_DIR) -database "$(DB_URL)" down 1
 
 CLUSTER := modelhawk-prod-cluster

@@ -24,7 +24,7 @@ COPY --from=frontend /app/webapp/frontend/dist webapp/frontend/dist
 
 # Build the application
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /app/protoserver ./cmd/protoserver
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /app/modelhawk-analyzer ./cmd/protoserver
 
 # Runtime stage
 FROM alpine:latest
@@ -37,9 +37,9 @@ RUN apk --no-cache add ca-certificates \
 WORKDIR /root/
 
 # Copy the binary from builder
-COPY --from=builder /app/protoserver .
+COPY --from=builder /app/modelhawk-analyzer .
 COPY --from=builder /app/db/migrations db/migrations
 
 EXPOSE 8080 9090
 
-CMD ["./protoserver"]
+CMD ["./modelhawk-analyzer"]

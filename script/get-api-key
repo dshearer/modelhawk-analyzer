@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-secret_name=$(terraform -chdir="$(dirname "$0")/../terraform" state show aws_secretsmanager_secret.api_key | grep -w name | head -1 | awk -F'"' '{print $2}')
-
-aws secretsmanager get-secret-value --secret-id "$secret_name" --query SecretString --output text

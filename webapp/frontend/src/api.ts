@@ -23,21 +23,6 @@ export class ApiError extends Error {
   }
 }
 
-// Auth
-export interface AuthStatus {
-  registered: boolean;
-  logged_in: boolean;
-}
-
-export const auth = {
-  status: () => request<AuthStatus>('/auth/status'),
-  registerBegin: () => request<PublicKeyCredentialCreationOptionsJSON>('/auth/register/begin', { method: 'POST' }),
-  registerFinish: (body: unknown) => request<{ status: string }>('/auth/register/finish', { method: 'POST', body: JSON.stringify(body) }),
-  loginBegin: () => request<PublicKeyCredentialRequestOptionsJSON>('/auth/login/begin', { method: 'POST' }),
-  loginFinish: (body: unknown) => request<{ status: string }>('/auth/login/finish', { method: 'POST', body: JSON.stringify(body) }),
-  logout: () => request<{ status: string }>('/auth/logout', { method: 'POST' }),
-};
-
 // Data
 export interface ListResult<T> {
   items: T[];

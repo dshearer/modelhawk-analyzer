@@ -1,0 +1,15 @@
+modelhawk_remote_app_dir: /opt/modelhawk-analyzer
+modelhawk_env_file: /etc/modelhawk-analyzer/modelhawk-analyzer.env
+modelhawk_service_name: modelhawk-analyzer
+modelhawk_binary_name: modelhawk-analyzer
+modelhawk_binary_local_path: ../../modelhawk-analyzer-linux-amd64
+
+modelhawk_env:
+  DB_HOST: modelhawk-postgres.home
+  DB_PORT: "5432"
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+  DB_NAME: modelhawk
+  DB_SSLMODE: disable
+  PORT: "80"
+  GRPC_PORT: "9090"

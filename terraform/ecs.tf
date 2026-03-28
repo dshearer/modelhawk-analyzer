@@ -74,8 +74,6 @@ resource "aws_iam_role_policy" "ecs_execution" {
         ]
         Resource = [
           aws_secretsmanager_secret.db_password.arn,
-          aws_secretsmanager_secret.api_key.arn,
-          aws_secretsmanager_secret.session_secret.arn,
         ]
       },
     ]
@@ -113,14 +111,10 @@ resource "aws_ecs_task_definition" "app" {
       { name = "DB_PORT", value = tostring(aws_db_instance.main.port) },
       { name = "DB_NAME", value = var.db_name },
       { name = "DB_USER", value = var.db_admin_username },
-      { name = "WEBAUTHN_RP_ID", value = var.domain_name },
-      { name = "WEBAUTHN_RP_ORIGIN", value = "https://${var.domain_name}" },
     ]
 
     secrets = [
       { name = "DB_PASSWORD", valueFrom = aws_secretsmanager_secret.db_password.arn },
-      { name = "API_KEY", valueFrom = aws_secretsmanager_secret.api_key.arn },
-      { name = "SESSION_SECRET", valueFrom = aws_secretsmanager_secret.session_secret.arn },
     ]
 
     healthCheck = {

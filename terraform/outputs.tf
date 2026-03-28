@@ -19,12 +19,6 @@ output "acm_validation_records" {
   }
 }
 
-output "api_key" {
-  description = "API key for authenticated requests"
-  value       = random_password.api_key.result
-  sensitive   = true
-}
-
 output "database_address" {
   description = "RDS instance address"
   value       = aws_db_instance.main.address

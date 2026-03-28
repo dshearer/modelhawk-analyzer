@@ -1,0 +1,17 @@
+[Unit]
+Description=ModelHawk Analyzer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile={{ modelhawk_env_file }}
+WorkingDirectory={{ modelhawk_remote_app_dir }}
+ExecStart={{ modelhawk_remote_app_dir }}/{{ modelhawk_binary_name }}
+Restart=always
+RestartSec=3
+User=root
+Group=root
+
+[Install]
+WantedBy=multi-user.target

@@ -1,17 +1,6 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { auth } from './api';
-import { useAuth } from './AuthContext';
+import { Outlet, NavLink } from 'react-router-dom';
 
 export default function Layout() {
-  const { refresh } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    await auth.logout();
-    await refresh();
-    navigate('/');
-  };
-
   return (
     <div className="layout">
       <nav className="sidebar">
@@ -21,7 +10,6 @@ export default function Layout() {
           <NavLink to="/responses">Responses</NavLink>
           <NavLink to="/tool-calls">Tool Calls</NavLink>
         </div>
-        <button onClick={handleLogout} className="btn btn-logout">Logout</button>
       </nav>
       <main className="content">
         <Outlet />
