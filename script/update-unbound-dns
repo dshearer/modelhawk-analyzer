@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TF_DIR="${ROOT_DIR}/terraform-homelab"
+TF_DIR="${ROOT_DIR}/deploy/terraform-homelab"
 TMP_CONF="$(mktemp)"
 
 cleanup() {

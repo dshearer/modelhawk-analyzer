@@ -38,4 +38,4 @@ update-unbound-dns: deploy-infra
 	./script/update-unbound-dns
 
 deploy-infra:
-	terraform -chdir=terraform-homelab apply -auto-approve
+	terraform -chdir=deploy/terraform-homelab apply -auto-approve

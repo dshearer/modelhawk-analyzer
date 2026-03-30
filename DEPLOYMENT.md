@@ -20,7 +20,7 @@ make deploy-analyzer
 ## Configuration
 
 Edit before deploying:
-- `terraform-homelab/terraform.tfvars` — container IP and template ID
+- `deploy/terraform-homelab/terraform.tfvars` — container IP and template ID
 - `deploy/ansible/inventory.ini` — target host (default: `192.168.1.61`)
 - `deploy/ansible/group_vars/all.yml` — DB credentials and paths
 
@@ -30,7 +30,7 @@ Environment file written to: `/etc/modelhawk-analyzer/modelhawk-analyzer.env`
 
 Update DNS without recreating Unbound:
 
-Edit `terraform-homelab/unbound-homelab.conf.tftpl`. Then:
+Edit `deploy/terraform-homelab/unbound-homelab.conf.tftpl`. Then:
 
 ```bash
 make update-unbound-dns
