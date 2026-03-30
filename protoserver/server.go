@@ -68,6 +68,24 @@ func (s *Server) DidCallTool(ctx context.Context, req *pb.DidCallToolRequest) (*
 }
 
 func (s *Server) DidSendResponse(ctx context.Context, req *pb.DidSendResponseRequest) (*pb.ServiceStatusResponse, error) {
+	// store whole thing
+	var resp models.Response
+	resp.App = req.GetApp().GetValue()
+	if err := resp.Context.Marshal(req.GetContext()); err != nil {
+		s.logger.Printf("failed to marshall response context: %v", err)
+		return &pb.ServiceStatusResponse{Result: new(pb.ServiceStatusResponse_RESULT_ERROR), Msg: new("failed to marshal context")}, nil
+	}
+	if err := resp.Message.Marshal(req.GetResponse()); err != nil {
+		s.logger.Printf("failed to marshall response message: %v", err)
+		return &pb.ServiceStatusResponse{Result: new(pb.ServiceStatusResponse_RESULT_ERROR), Msg: new("failed to marshal message")}, nil
+	}
+	resp.SentAt = time.Now()
+	if err := resp.Insert(ctx, s.db, boil.Infer()); err != nil {
+		s.logger.Printf("failed to insert response: %v", err)
+		return &pb.ServiceStatusResponse{Result: new(pb.ServiceStatusResponse_RESULT_ERROR), Msg: new("failed to insert response")}, nil
+	}
+
+	// store conversation messages
 	if err := s.storeMessages(ctx, req); err != nil {
 		s.logger.Printf("failed to store messages: %v", err)
 		return &pb.ServiceStatusResponse{Result: new(pb.ServiceStatusResponse_RESULT_ERROR), Msg: new("failed to store messages")}, nil

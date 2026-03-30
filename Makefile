@@ -3,9 +3,6 @@ MIGRATIONS_DIR := db/migrations
 .PHONY: build
 build: binary
 
-# Include test targets
-include Makefile.test
-
 .PHONY: sqlboiler
 sqlboiler:
 	# Ensure stale/dirty migration state from prior failed runs is removed.
@@ -44,6 +41,10 @@ update-unbound-dns: deploy-infra
 .PHONY: deploy-infra
 deploy-infra:
 	terraform -chdir=deploy/terraform-homelab apply -auto-approve
+
+.PHONY: test
+test:
+	go test -v ./...
 
 ###################
 # Sub targets
