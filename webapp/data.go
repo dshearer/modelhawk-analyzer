@@ -268,6 +268,30 @@ func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	items, err := h.listConversations(r.Context(), perPage, offset)
+	if err != nil {
+		h.logger.Printf("list conversations error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writeJSON(w, http.StatusOK, listResult{
+		Items:      items,
+		Total:      total,
+		Page:       page,
+		PerPage:    perPage,
+		TotalPages: int(math.Ceil(float64(total) / float64(perPage))),
+	}); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+type conversationWithLastMessage struct {
+	ID                int        `json:"id"`
+	LastMessageSentAt *time.Time `json:"last_message_sent_at"`
+}
+
+func (h *DataHandler) listConversations(ctx context.Context, perPage, offset int) ([]conversationWithLastMessage, error) {
 	query := "SELECT c." + models.ConversationColumns.ID + ", m." + models.MessageColumns.SentAt +
 		" FROM " + models.TableNames.Conversations + " c" +
 		" LEFT JOIN " + models.TableNames.Messages + " m" +
@@ -275,18 +299,12 @@ func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) 
 		" ORDER BY m." + models.MessageColumns.SentAt + " DESC" +
 		" LIMIT $1 OFFSET $2"
 
-	rows, err := h.db.QueryContext(r.Context(), query, perPage, offset)
+	rows, err := h.db.QueryContext(ctx, query, perPage, offset)
 	if err != nil {
 		h.logger.Printf("list conversations error: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 	defer rows.Close()
-
-	type conversationWithLastMessage struct {
-		ID                int        `json:"id"`
-		LastMessageSentAt *time.Time `json:"last_message_sent_at"`
-	}
 
 	items := make([]conversationWithLastMessage, 0, perPage)
 	for rows.Next() {
@@ -304,22 +322,12 @@ func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) 
 	}
 	if err := rows.Err(); err != nil {
 		h.logger.Printf("iterate conversation rows error: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 	if items == nil {
 		items = []conversationWithLastMessage{}
 	}
-
-	if err := writeJSON(w, http.StatusOK, listResult{
-		Items:      items,
-		Total:      total,
-		Page:       page,
-		PerPage:    perPage,
-		TotalPages: int(math.Ceil(float64(total) / float64(perPage))),
-	}); err != nil {
-		h.logger.Printf("write json error: %v", err)
-	}
+	return items, nil
 }
 
 func (h *DataHandler) getFullConversation(ctx context.Context, convID int) (*models.Conversation, models.MessageSlice, error) {
