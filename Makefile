@@ -1,8 +1,12 @@
-.PHONY: sqlboiler deploy-analyzer update-unbound-dns deploy-infra
+MIGRATIONS_DIR := db/migrations
+
+.PHONY: build
+build: binary
 
 # Include test targets
 include Makefile.test
 
+.PHONY: sqlboiler
 sqlboiler:
 	# Ensure stale/dirty migration state from prior failed runs is removed.
 	-docker-compose -f db/docker-compose.sqlboiler.yml down --volumes --remove-orphans
@@ -29,13 +33,26 @@ sqlboiler:
 	docker-compose -f db/docker-compose.sqlboiler.yml down
 	docker image rm modelhawk-sqlboiler
 
-deploy-analyzer: deploy-infra
-	cd webapp/frontend && npm ci && npm run build
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-analyzer-linux-amd64 ./cmd/protoserver
+.PHONY: deploy-analyzer
+deploy-analyzer: deploy-infra binary
 	cd deploy/ansible && ansible-playbook playbook.yml
 
+.PHONY: update-unbound-dns
 update-unbound-dns: deploy-infra
 	./script/update-unbound-dns
 
+.PHONY: deploy-infra
 deploy-infra:
 	terraform -chdir=deploy/terraform-homelab apply -auto-approve
+
+###################
+# Sub targets
+##################
+
+.PHONY: frontend
+frontend:
+	cd webapp/frontend && npm ci && npm run build
+
+.PHONY: binary
+binary: frontend
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-analyzer-linux-amd64 ./main.go
