@@ -5,6 +5,8 @@ import ResponsesPage from './ResponsesPage';
 import ResponseDetailPage from './ResponseDetailPage';
 import ToolCallsPage from './ToolCallsPage';
 import ToolCallDetailPage from './ToolCallDetailPage';
+import ConversationsPage from './ConversationsPage';
+import ConversationDetailPage from './ConversationDetailPage';
 import './index.css';
 
 export default function App() {
@@ -17,6 +19,8 @@ export default function App() {
           <Route path="/responses/:id" element={<ResponseDetailPage />} />
           <Route path="/tool-calls" element={<ToolCallsPage />} />
           <Route path="/tool-calls/:id" element={<ToolCallDetailPage />} />
+          <Route path="/conversations" element={<ConversationsPage />} />
+          <Route path="/conversations/:id" element={<ConversationDetailPage />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Route>
       </Routes>

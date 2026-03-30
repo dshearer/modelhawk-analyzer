@@ -10,6 +10,7 @@ require (
 	github.com/aarondl/strmangle v0.0.9
 	github.com/dshearer/modelhawk/gen/go v0.6.0
 	github.com/friendsofgo/errors v0.9.2
+	github.com/gowebpki/jcs v1.0.1
 	google.golang.org/grpc v1.79.3
 )
 

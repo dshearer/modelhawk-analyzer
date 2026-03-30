@@ -34,6 +34,9 @@ github.com/friendsofgo/errors
 # github.com/gofrs/uuid v4.2.0+incompatible
 ## explicit
 github.com/gofrs/uuid
+# github.com/gowebpki/jcs v1.0.1
+## explicit; go 1.15
+github.com/gowebpki/jcs
 # github.com/lib/pq v1.10.9
 ## explicit; go 1.13
 github.com/lib/pq

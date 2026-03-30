@@ -9,6 +9,7 @@ export default function Layout() {
           <NavLink to="/" end>Dashboard</NavLink>
           <NavLink to="/responses">Responses</NavLink>
           <NavLink to="/tool-calls">Tool Calls</NavLink>
+          <NavLink to="/conversations">Conversations</NavLink>
         </div>
       </nav>
       <main className="content">

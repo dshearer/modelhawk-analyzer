@@ -15,3 +15,6 @@ override.tf.json
 # Frontend
 webapp/frontend/node_modules/
 webapp/frontend/dist/
+
+# binaries
+modelhawk-analyzer-linux-amd64

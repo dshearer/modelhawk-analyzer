@@ -4,9 +4,19 @@
 package models
 
 var TableNames = struct {
-	Responses string
-	ToolCalls string
+	Conversations       string
+	Messages            string
+	Responses           string
+	SchemaMigrations    string
+	ToolCalls           string
+	Users               string
+	WebauthnCredentials string
 }{
-	Responses: "responses",
-	ToolCalls: "tool_calls",
+	Conversations:       "conversations",
+	Messages:            "messages",
+	Responses:           "responses",
+	SchemaMigrations:    "schema_migrations",
+	ToolCalls:           "tool_calls",
+	Users:               "users",
+	WebauthnCredentials: "webauthn_credentials",
 }

@@ -1,0 +1,3 @@
+#!/bin/bash
+
+ssh modelhawk-analyzer.home "journalctl --system -f --unit modelhawk-analyzer.service"

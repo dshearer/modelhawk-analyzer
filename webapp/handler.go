@@ -22,6 +22,8 @@ func Handler(db *sql.DB, logger *log.Logger) http.Handler {
 	mux.HandleFunc("GET /api/responses/{id}", data.GetResponse)
 	mux.HandleFunc("GET /api/tool-calls", data.ListToolCalls)
 	mux.HandleFunc("GET /api/tool-calls/{id}", data.GetToolCall)
+	mux.HandleFunc("GET /api/conversations", data.ListConversations)
+	mux.HandleFunc("GET /api/conversations/{id}", data.GetConversation)
 	mux.HandleFunc("GET /api/apps", data.ListApps)
 	mux.HandleFunc("GET /api/tool-names", data.ListToolNames)
 	mux.HandleFunc("GET /api/stats", data.Stats)

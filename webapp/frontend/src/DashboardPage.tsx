@@ -29,6 +29,13 @@ export default function DashboardPage() {
             <div className="stat-sub">Latest: {formatDate(stats.latest_tool_call)}</div>
           )}
         </div>
+        <div className="stat-card">
+          <div className="stat-value">{stats.conversation_count}</div>
+          <div className="stat-label">Conversations</div>
+          {stats.latest_conversation && (
+            <div className="stat-sub">Latest: {formatDate(stats.latest_conversation)}</div>
+          )}
+        </div>
       </div>
     </div>
   );

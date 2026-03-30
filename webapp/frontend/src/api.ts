@@ -53,11 +53,32 @@ export interface ToolCall {
   created_at: string;
 }
 
+export interface ConversationListItem {
+  id: number;
+  last_message_sent_at: string | null;
+}
+
+export interface ConversationMessage {
+  sha256: string;
+  app: string;
+  sent_at: string;
+  content: unknown;
+  parent_sha256?: string | null;
+  created_at: string;
+}
+
+export interface ConversationDetail {
+  id: number;
+  messages: ConversationMessage[];
+}
+
 export interface Stats {
   response_count: number;
   tool_call_count: number;
+  conversation_count: number;
   latest_response: string | null;
   latest_tool_call: string | null;
+  latest_conversation: string | null;
 }
 
 export const data = {
@@ -67,6 +88,9 @@ export const data = {
   toolCalls: (params?: Record<string, string>) =>
     request<ListResult<ToolCall>>(`/tool-calls?${new URLSearchParams(params)}`),
   toolCall: (id: number) => request<ToolCall>(`/tool-calls/${id}`),
+  conversations: (params?: Record<string, string>) =>
+    request<ListResult<ConversationListItem>>(`/conversations?${new URLSearchParams(params)}`),
+  conversation: (id: number) => request<ConversationDetail>(`/conversations/${id}`),
   apps: () => request<string[]>('/apps'),
   toolNames: () => request<string[]>('/tool-names'),
   stats: () => request<Stats>('/stats'),

@@ -3,6 +3,8 @@
   become: true
   vars:
     modelhawk_env_dir: "{{ modelhawk_env_file | dirname }}"
+    modelhawk_migrate_version: "4.18.3"
+    modelhawk_db_url: "postgres://{{ modelhawk_env.DB_USER | urlencode }}:{{ modelhawk_env.DB_PASSWORD | urlencode }}@{{ modelhawk_env.DB_HOST }}:{{ modelhawk_env.DB_PORT }}/{{ modelhawk_env.DB_NAME }}?sslmode={{ modelhawk_env.DB_SSLMODE }}"
   tasks:
     - name: Ensure application directory exists
       ansible.builtin.file:
@@ -28,6 +30,36 @@
         dest: "{{ modelhawk_remote_app_dir }}/db/migrations/"
         mode: "0644"
 
+    - name: Check for migrate CLI
+      ansible.builtin.command: migrate -version
+      register: modelhawk_migrate_check
+      changed_when: false
+      failed_when: false
+
+    - name: Download migrate CLI tarball
+      ansible.builtin.get_url:
+        url: "https://github.com/golang-migrate/migrate/releases/download/v{{ modelhawk_migrate_version }}/migrate.linux-amd64.tar.gz"
+        dest: "/tmp/migrate-{{ modelhawk_migrate_version }}.linux-amd64.tar.gz"
+        mode: "0644"
+      when: modelhawk_migrate_check.rc != 0
+
+    - name: Install migrate CLI
+      ansible.builtin.unarchive:
+        src: "/tmp/migrate-{{ modelhawk_migrate_version }}.linux-amd64.tar.gz"
+        dest: /usr/local/bin
+        include:
+          - migrate
+        remote_src: true
+      when: modelhawk_migrate_check.rc != 0
+
+    - name: Ensure migrate CLI executable permissions
+      ansible.builtin.file:
+        path: /usr/local/bin/migrate
+        mode: "0755"
+        owner: root
+        group: root
+      when: modelhawk_migrate_check.rc != 0
+
     - name: Render environment file
       ansible.builtin.template:
         src: templates/modelhawk-analyzer.env.j2
@@ -41,6 +73,21 @@
         dest: "/etc/systemd/system/{{ modelhawk_service_name }}.service"
         mode: "0644"
       notify: Restart modelhawk analyzer
+
+    - name: Run database migrations
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/migrate
+          - -path
+          - "{{ modelhawk_remote_app_dir }}/db/migrations"
+          - -database
+          - "{{ modelhawk_db_url }}"
+          - up
+      register: modelhawk_migrate_up
+      changed_when: "'no change' not in ((modelhawk_migrate_up.stdout | default('')) ~ (modelhawk_migrate_up.stderr | default('')) | lower)"
+      failed_when:
+        - modelhawk_migrate_up.rc != 0
+        - "'no change' not in ((modelhawk_migrate_up.stdout | default('')) ~ (modelhawk_migrate_up.stderr | default('')) | lower)"
 
     - name: Ensure service is enabled
       ansible.builtin.systemd:

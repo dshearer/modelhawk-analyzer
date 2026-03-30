@@ -365,3 +365,7 @@ body {
   padding: 3rem;
   color: var(--text-muted);
 }
+
+.mono {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+}

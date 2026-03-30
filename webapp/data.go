@@ -1,7 +1,10 @@
 package webapp
 
 import (
+	"context"
 	"database/sql"
+	"encoding/hex"
+	"errors"
 	"log"
 	"math"
 	"net/http"
@@ -9,6 +12,7 @@ import (
 	"time"
 
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
+	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/models"
 )
 
@@ -23,11 +27,11 @@ func NewDataHandler(db *sql.DB, logger *log.Logger) *DataHandler {
 }
 
 type listResult struct {
-	Items      interface{} `json:"items"`
-	Total      int64       `json:"total"`
-	Page       int         `json:"page"`
-	PerPage    int         `json:"per_page"`
-	TotalPages int         `json:"total_pages"`
+	Items      any   `json:"items"`
+	Total      int64 `json:"total"`
+	Page       int   `json:"page"`
+	PerPage    int   `json:"per_page"`
+	TotalPages int   `json:"total_pages"`
 }
 
 // ListResponses returns a paginated, filterable list of responses.
@@ -61,7 +65,7 @@ func (h *DataHandler) ListResponses(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch page
-	mods = append(mods, qm.OrderBy("sent_at DESC"), qm.Limit(perPage), qm.Offset(offset))
+	mods = append(mods, qm.OrderBy(models.ResponseColumns.SentAt+" DESC"), qm.Limit(perPage), qm.Offset(offset))
 	items, err := models.Responses(mods...).All(r.Context(), h.db)
 	if err != nil {
 		h.logger.Printf("list responses error: %v", err)
@@ -143,7 +147,7 @@ func (h *DataHandler) ListToolCalls(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	mods = append(mods, qm.OrderBy("called_at DESC"), qm.Limit(perPage), qm.Offset(offset))
+	mods = append(mods, qm.OrderBy(models.ToolCallColumns.CalledAt+" DESC"), qm.Limit(perPage), qm.Offset(offset))
 	items, err := models.ToolCalls(mods...).All(r.Context(), h.db)
 	if err != nil {
 		h.logger.Printf("list tool calls error: %v", err)
@@ -196,7 +200,9 @@ func (h *DataHandler) GetToolCall(w http.ResponseWriter, r *http.Request) {
 // ListApps returns distinct app names.
 func (h *DataHandler) ListApps(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.QueryContext(r.Context(),
-		"SELECT DISTINCT app FROM responses UNION SELECT DISTINCT app FROM tool_calls ORDER BY app")
+		"SELECT DISTINCT "+models.ResponseColumns.App+" FROM "+models.TableNames.Responses+
+			" UNION SELECT DISTINCT "+models.ToolCallColumns.App+" FROM "+models.TableNames.ToolCalls+
+			" ORDER BY "+models.ResponseColumns.App)
 	if err != nil {
 		h.logger.Printf("list apps error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -224,7 +230,8 @@ func (h *DataHandler) ListApps(w http.ResponseWriter, r *http.Request) {
 // ListToolNames returns distinct tool call names.
 func (h *DataHandler) ListToolNames(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.QueryContext(r.Context(),
-		"SELECT DISTINCT name FROM tool_calls ORDER BY name")
+		"SELECT DISTINCT "+models.ToolCallColumns.Name+" FROM "+models.TableNames.ToolCalls+
+			" ORDER BY "+models.ToolCallColumns.Name)
 	if err != nil {
 		h.logger.Printf("list tool names error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -249,26 +256,169 @@ func (h *DataHandler) ListToolNames(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListConversations returns a paginated, filterable list of conversations.
+func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) {
+	page, perPage := parsePagination(r)
+	offset := (page - 1) * perPage
+
+	total, err := models.Conversations().Count(r.Context(), h.db)
+	if err != nil {
+		h.logger.Printf("count conversations error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	query := "SELECT c." + models.ConversationColumns.ID + ", m." + models.MessageColumns.SentAt +
+		" FROM " + models.TableNames.Conversations + " c" +
+		" LEFT JOIN " + models.TableNames.Messages + " m" +
+		" ON c." + models.ConversationColumns.LatestMessageSha256 + " = m." + models.MessageColumns.Sha256 +
+		" ORDER BY m." + models.MessageColumns.SentAt + " DESC" +
+		" LIMIT $1 OFFSET $2"
+
+	rows, err := h.db.QueryContext(r.Context(), query, perPage, offset)
+	if err != nil {
+		h.logger.Printf("list conversations error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	type conversationWithLastMessage struct {
+		ID                int        `json:"id"`
+		LastMessageSentAt *time.Time `json:"last_message_sent_at"`
+	}
+
+	items := make([]conversationWithLastMessage, 0, perPage)
+	for rows.Next() {
+		var item conversationWithLastMessage
+		var sentAt sql.NullTime
+		if err := rows.Scan(&item.ID, &sentAt); err != nil {
+			h.logger.Printf("scan conversation row error: %v", err)
+			continue
+		}
+		if sentAt.Valid {
+			t := sentAt.Time
+			item.LastMessageSentAt = &t
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		h.logger.Printf("iterate conversation rows error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if items == nil {
+		items = []conversationWithLastMessage{}
+	}
+
+	if err := writeJSON(w, http.StatusOK, listResult{
+		Items:      items,
+		Total:      total,
+		Page:       page,
+		PerPage:    perPage,
+		TotalPages: int(math.Ceil(float64(total) / float64(perPage))),
+	}); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+func (h *DataHandler) getFullConversation(ctx context.Context, convID int) (*models.Conversation, models.MessageSlice, error) {
+	// get conversation
+	conv, err := models.FindConversation(ctx, h.db, convID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// get messages
+	query := "WITH RECURSIVE tree AS (" +
+		" SELECT * FROM " + models.TableNames.Messages + " WHERE " + models.MessageColumns.Sha256 + " = $1" +
+		" UNION ALL" +
+		" SELECT m.* FROM " + models.TableNames.Messages + " m" +
+		" JOIN tree t ON m." + models.MessageColumns.Sha256 + " = t." + models.MessageColumns.ParentSha256 +
+		") SELECT * FROM tree"
+	h.logger.Printf("query: %s", query)
+	messages, err := models.Messages(qm.SQL(query, conv.LatestMessageSha256)).All(ctx, h.db)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return conv, messages, nil
+}
+
+func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
+	// parse args
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	// get conversation
+	conv, messages, err := h.getFullConversation(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
+		h.logger.Printf("get conversation error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	// reformat messages
+	type messageJSON struct {
+		Sha256  string     `json:"sha256"`
+		Content types.JSON `json:"content"`
+		SentAt  time.Time  `json:"sent_at"`
+	}
+	var messagesJSON []messageJSON
+	for _, m := range messages {
+		messagesJSON = append(messagesJSON, messageJSON{
+			Sha256:  hex.EncodeToString(m.Sha256),
+			Content: m.Content,
+			SentAt:  m.SentAt,
+		})
+	}
+
+	// return response
+	if err := writeJSON(w, http.StatusOK, map[string]any{
+		"id":       conv.ID,
+		"messages": messagesJSON,
+	}); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
 // Stats returns summary statistics.
 func (h *DataHandler) Stats(w http.ResponseWriter, r *http.Request) {
-	var responseCount, toolCallCount int64
-	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM responses").Scan(&responseCount)
-	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM tool_calls").Scan(&toolCallCount)
+	var responseCount, toolCallCount, conversationCount int64
+	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.TableNames.Responses).Scan(&responseCount)
+	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.TableNames.ToolCalls).Scan(&toolCallCount)
+	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.TableNames.Conversations).Scan(&conversationCount)
 
-	var latestResponse, latestToolCall *time.Time
+	var latestResponse, latestToolCall, latestConversation *time.Time
 	var t sql.NullTime
-	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX(sent_at) FROM responses").Scan(&t); err == nil && t.Valid {
+	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX("+models.ResponseColumns.SentAt+") FROM "+models.TableNames.Responses).Scan(&t); err == nil && t.Valid {
 		latestResponse = &t.Time
 	}
-	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX(called_at) FROM tool_calls").Scan(&t); err == nil && t.Valid {
+	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX("+models.ToolCallColumns.CalledAt+") FROM "+models.TableNames.ToolCalls).Scan(&t); err == nil && t.Valid {
 		latestToolCall = &t.Time
 	}
+	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX("+models.ConversationColumns.UpdatedAt+") FROM "+models.TableNames.Conversations).Scan(&t); err == nil && t.Valid {
+		latestConversation = &t.Time
+	}
 
-	if err := writeJSON(w, http.StatusOK, map[string]interface{}{
-		"response_count":   responseCount,
-		"tool_call_count":  toolCallCount,
-		"latest_response":  latestResponse,
-		"latest_tool_call": latestToolCall,
+	if err := writeJSON(w, http.StatusOK, map[string]any{
+		"response_count":      responseCount,
+		"tool_call_count":     toolCallCount,
+		"latest_response":     latestResponse,
+		"latest_tool_call":    latestToolCall,
+		"conversation_count":  conversationCount,
+		"latest_conversation": latestConversation,
 	}); err != nil {
 		h.logger.Printf("write json error: %v", err)
 	}

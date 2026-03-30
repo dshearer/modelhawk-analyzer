@@ -4,6 +4,8 @@
 include Makefile.test
 
 sqlboiler:
+	# Ensure stale/dirty migration state from prior failed runs is removed.
+	-docker-compose -f db/docker-compose.sqlboiler.yml down --volumes --remove-orphans
 	docker-compose -f db/docker-compose.sqlboiler.yml up --detach
 	@echo "Waiting for PostgreSQL to be ready..."
 	@until docker exec modelhawk-postgres pg_isready -U postgres > /dev/null 2>&1; do sleep 1; done
