@@ -46,14 +46,18 @@ deploy-infra:
 test:
 	go test -v ./...
 
+.PHONY: clean
+clean:
+	rm -rf modelhawk-analyzer-linux-amd64 analyzer/webapp/frontend/dist analyzer/webapp/frontend/node_modules
+
 ###################
 # Sub targets
 ##################
 
 .PHONY: frontend
 frontend:
-	cd webapp/frontend && npm ci && npm run build
+	cd analyzer/webapp/frontend && npm ci && npm run build
 
 .PHONY: binary
 binary: frontend
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-analyzer-linux-amd64 ./main.go
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-analyzer-linux-amd64 analyzer/main.go

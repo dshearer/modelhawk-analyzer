@@ -11,8 +11,8 @@ import (
 	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/types"
-	"github.com/dylan/modelhawk-analyzer/models"
-	"github.com/dylan/modelhawk-analyzer/testutils"
+	"github.com/dylan/modelhawk-analyzer/analyzer/models"
+	"github.com/dylan/modelhawk-analyzer/analyzer/testutils"
 	"github.com/stretchr/testify/suite"
 )
 

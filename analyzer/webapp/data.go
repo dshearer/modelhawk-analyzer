@@ -13,7 +13,7 @@ import (
 
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"github.com/aarondl/sqlboiler/v4/types"
-	"github.com/dylan/modelhawk-analyzer/models"
+	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 )
 
 // DataHandler serves the REST API for browsing database content.

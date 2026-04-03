@@ -13,7 +13,7 @@ import (
 	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
-	"github.com/dylan/modelhawk-analyzer/models"
+	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 	jcs "github.com/gowebpki/jcs"
 )
 

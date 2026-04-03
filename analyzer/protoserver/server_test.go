@@ -8,7 +8,7 @@ import (
 	"time"
 
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
-	"github.com/dylan/modelhawk-analyzer/testutils"
+	"github.com/dylan/modelhawk-analyzer/analyzer/testutils"
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )

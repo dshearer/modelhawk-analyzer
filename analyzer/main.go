@@ -12,8 +12,8 @@ import (
 	"time"
 
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
-	"github.com/dylan/modelhawk-analyzer/protoserver"
-	"github.com/dylan/modelhawk-analyzer/webapp"
+	"github.com/dylan/modelhawk-analyzer/analyzer/protoserver"
+	"github.com/dylan/modelhawk-analyzer/analyzer/webapp"
 	_ "github.com/lib/pq"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"

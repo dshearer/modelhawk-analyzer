@@ -66,7 +66,7 @@ func (s *DBSuite) TearDownSuite() {
 func (s *DBSuite) repoRoot() string {
 	_, thisFile, _, ok := runtime.Caller(0)
 	s.Require().True(ok, "failed to resolve source path")
-	return filepath.Dir(filepath.Dir(thisFile))
+	return filepath.Dir(filepath.Dir(filepath.Dir(thisFile)))
 }
 
 func (s *DBSuite) detectComposeCommand(repoRoot string) []string {
