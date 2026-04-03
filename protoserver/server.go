@@ -94,9 +94,20 @@ func (s *Server) DidSendResponse(ctx context.Context, req *pb.DidSendResponseReq
 	return &pb.ServiceStatusResponse{Result: new(pb.ServiceStatusResponse_RESULT_OK), Msg: new("ok")}, nil
 }
 
-func (s *Server) storeMessage(ctx context.Context, app *pb.Application, msg *pb.Message, prevSha256 []byte) ([]byte, error) {
+func hashMessage(msg *pb.Message, app *pb.Application, parentHash []byte) ([]byte, error) {
+	type messageForHash struct {
+		*pb.Message
+		App          string `json:"app"`
+		ParentSha256 []byte `json:"parent_sha256"`
+	}
+	m := messageForHash{
+		Message:      msg,
+		App:          app.GetValue(),
+		ParentSha256: parentHash,
+	}
+
 	// convert msg to JSON
-	noncanonJSON, err := json.Marshal(msg)
+	noncanonJSON, err := json.Marshal(&m)
 	if err != nil {
 		return nil, err
 	}
@@ -107,53 +118,74 @@ func (s *Server) storeMessage(ctx context.Context, app *pb.Application, msg *pb.
 		return nil, err
 	}
 
-	// hash it
-	hash := sha256.Sum256(canonJSON)
+	// compute hash
+	h := sha256.Sum256(canonJSON)
 
-	// store it if we haven't seen it before
-	exists, err := models.Messages(models.MessageWhere.Sha256.EQ(hash[:])).Exists(ctx, s.db)
+	return h[:], nil
+}
+
+func (s *Server) storeMessage(ctx context.Context, app *pb.Application, msg *pb.Message, parentSha256 []byte) ([]byte, error) {
+	// hash message
+	hash, err := hashMessage(msg, app, parentSha256)
 	if err != nil {
-		return nil, fmt.Errorf("failed to check for existing message: %w", err)
+		return nil, fmt.Errorf("failed to hash message: %w", err)
 	}
-	if !exists {
-		m := models.Message{
-			App:     app.GetValue(),
-			Sha256:  hash[:],
-			Content: canonJSON,
-			SentAt:  msg.GetTimestamp().AsTime(),
-		}
-		if prevSha256 != nil {
-			m.ParentSha256 = null.BytesFrom(prevSha256[:])
-		}
-		if err := m.Insert(ctx, s.db, boil.Infer()); err != nil {
-			return nil, fmt.Errorf("failed to insert message: %w", err)
+
+	// retreive it from DB if we've seen it before
+	stored, err := models.FindMessage(ctx, s.db, hash[:], models.MessageColumns.Sha256)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("failed to fetch existing message: %w", err)
 		}
 	}
 
-	return hash[:], nil
+	if stored != nil {
+		// already exists
+		return hash, nil
+	}
+
+	// convert to JSON
+	msgJSON, err := json.Marshal(msg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal message to JSON: %w", err)
+	}
+
+	// store it
+	stored = &models.Message{
+		App:          app.GetValue(),
+		Sha256:       hash,
+		Content:      msgJSON,
+		SentAt:       msg.GetTimestamp().AsTime(),
+		ParentSha256: null.BytesFrom(parentSha256),
+	}
+	if err := stored.Insert(ctx, s.db, boil.Infer()); err != nil {
+		return nil, fmt.Errorf("failed to insert message: %w", err)
+	}
+
+	return hash, nil
 }
 
 func (s *Server) storeMessages(ctx context.Context, req *pb.DidSendResponseRequest) error {
 	// store messages
-	var prevSha256 []byte
+	var parentSha256 []byte
 	for _, msg := range req.GetContext() {
-		hash, err := s.storeMessage(ctx, req.GetApp(), msg, prevSha256)
+		hash, err := s.storeMessage(ctx, req.GetApp(), msg, parentSha256)
 		if err != nil {
 			return err
 		}
-		prevSha256 = hash
+		parentSha256 = hash
 	}
 
 	// store most recent message
 	if req.GetResponse() != nil {
-		hash, err := s.storeMessage(ctx, req.GetApp(), req.GetResponse(), prevSha256)
+		hash, err := s.storeMessage(ctx, req.GetApp(), req.GetResponse(), parentSha256)
 		if err != nil {
 			return err
 		}
-		prevSha256 = hash
+		parentSha256 = hash
 	}
 
-	if prevSha256 == nil {
+	if parentSha256 == nil {
 		return nil
 	}
 
@@ -167,14 +199,14 @@ func (s *Server) storeMessages(ctx context.Context, req *pb.DidSendResponseReque
 		// make conversation
 		conv = &models.Conversation{
 			App:                 req.GetApp().GetValue(),
-			LatestMessageSha256: prevSha256,
+			LatestMessageSha256: parentSha256,
 		}
 		if err := conv.Insert(ctx, s.db, boil.Infer()); err != nil {
 			return fmt.Errorf("failed to insert conversation: %w", err)
 		}
 	} else {
 		// update existing conversation
-		conv.LatestMessageSha256 = prevSha256
+		conv.LatestMessageSha256 = parentSha256
 		if _, err := conv.Update(ctx, s.db, boil.Infer()); err != nil {
 			return fmt.Errorf("failed to update conversation: %w", err)
 		}
