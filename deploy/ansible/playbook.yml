@@ -1,4 +1,4 @@
-- name: Deploy ModelHawk Analyzer
+- name: Deploy ModelHawk
   hosts: modelhawk
   become: true
   vars:
@@ -23,6 +23,24 @@
         src: "{{ modelhawk_binary_local_path }}"
         dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_binary_name }}"
         mode: "0755"
+
+    - name: Upload modelhawk CLI binary
+      ansible.builtin.copy:
+        src: "{{ modelhawk_cli_binary_local_path }}"
+        dest: /usr/local/bin/modelhawk-cli
+        mode: "0755"
+
+    - name: Ensure CLI config directory exists
+      ansible.builtin.file:
+        path: /root/.config/modelhawk
+        state: directory
+        mode: "0700"
+
+    - name: Render CLI config file
+      ansible.builtin.template:
+        src: templates/modelhawk-cli.toml.j2
+        dest: /root/.config/modelhawk/cli.toml
+        mode: "0600"
 
     - name: Upload db migrations
       ansible.builtin.copy:
@@ -62,14 +80,14 @@
 
     - name: Render environment file
       ansible.builtin.template:
-        src: templates/modelhawk-analyzer.env.j2
+        src: templates/modelhawk-server.env.j2
         dest: "{{ modelhawk_env_file }}"
         mode: "0600"
       notify: Restart modelhawk analyzer
 
     - name: Install systemd unit file
       ansible.builtin.template:
-        src: templates/modelhawk-analyzer.service.j2
+        src: templates/modelhawk-server.service.j2
         dest: "/etc/systemd/system/{{ modelhawk_service_name }}.service"
         mode: "0644"
       notify: Restart modelhawk analyzer

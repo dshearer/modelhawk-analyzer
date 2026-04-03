@@ -1,8 +1,9 @@
 modelhawk_remote_app_dir: /opt/modelhawk-analyzer
-modelhawk_env_file: /etc/modelhawk-analyzer/modelhawk-analyzer.env
-modelhawk_service_name: modelhawk-analyzer
-modelhawk_binary_name: modelhawk-analyzer
-modelhawk_binary_local_path: ../../modelhawk-analyzer-linux-amd64
+modelhawk_env_file: /etc/modelhawk-server/modelhawk-server.env
+modelhawk_service_name: modelhawk-server
+modelhawk_binary_name: modelhawk-server
+modelhawk_binary_local_path: ../../modelhawk-server-linux-amd64
+modelhawk_cli_binary_local_path: ../../modelhawk-cli-linux-amd64
 
 modelhawk_env:
   DB_HOST: modelhawk-postgres.home

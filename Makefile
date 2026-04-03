@@ -1,7 +1,7 @@
 MIGRATIONS_DIR := db/migrations
 
 .PHONY: build
-build: binary
+build: server-binary cli-binary
 
 .PHONY: sqlboiler
 sqlboiler:
@@ -31,7 +31,7 @@ sqlboiler:
 	docker image rm modelhawk-sqlboiler
 
 .PHONY: deploy-analyzer
-deploy-analyzer: deploy-infra binary
+deploy-analyzer: deploy-infra server-binary cli-binary
 	cd deploy/ansible && ansible-playbook playbook.yml
 
 .PHONY: update-unbound-dns
@@ -48,7 +48,7 @@ test:
 
 .PHONY: clean
 clean:
-	rm -rf modelhawk-analyzer-linux-amd64 analyzer/webapp/frontend/dist analyzer/webapp/frontend/node_modules
+	rm -rf modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 analyzer/webapp/frontend/dist analyzer/webapp/frontend/node_modules
 
 ###################
 # Sub targets
@@ -58,6 +58,10 @@ clean:
 frontend:
 	cd analyzer/webapp/frontend && npm ci && npm run build
 
-.PHONY: binary
-binary: frontend
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-analyzer-linux-amd64 analyzer/main.go
+.PHONY: server-binary
+server-binary: frontend
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-server-linux-amd64 analyzer/cmd/server/main.go
+
+.PHONY: cli-binary
+cli-binary:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-cli-linux-amd64 ./analyzer/cmd/cli
