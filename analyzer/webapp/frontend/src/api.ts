@@ -45,10 +45,10 @@ export interface ToolCall {
   id: number;
   app: string;
   name: string;
-  description?: string;
+  description: string | null;
   params: unknown;
   args: unknown;
-  result?: string;
+  result: string | null;
   called_at: string;
   created_at: string;
 }
@@ -63,7 +63,7 @@ export interface ConversationMessage {
   app: string;
   sent_at: string;
   content: unknown;
-  parent_sha256?: string | null;
+  parent_sha256: string | null;
   created_at: string;
 }
 

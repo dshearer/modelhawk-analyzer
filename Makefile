@@ -43,7 +43,7 @@ deploy-infra:
 	terraform -chdir=deploy/terraform-homelab apply -auto-approve
 
 .PHONY: test
-test:
+test: frontend
 	go test -v ./...
 
 .PHONY: clean
@@ -59,9 +59,9 @@ frontend:
 	cd analyzer/webapp/frontend && npm ci && npm run build
 
 .PHONY: server-binary
-server-binary: frontend
+server-binary: frontend test
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-server-linux-amd64 analyzer/cmd/server/main.go
 
 .PHONY: cli-binary
-cli-binary:
+cli-binary: test
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-cli-linux-amd64 ./analyzer/cmd/cli

@@ -13,17 +13,19 @@ import (
 
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"github.com/aarondl/sqlboiler/v4/types"
+	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 )
 
 // DataHandler serves the REST API for browsing database content.
 type DataHandler struct {
-	db     *sql.DB
-	logger *log.Logger
+	db      *sql.DB
+	logger  *log.Logger
+	convSvc *convs.Service
 }
 
 func NewDataHandler(db *sql.DB, logger *log.Logger) *DataHandler {
-	return &DataHandler{db: db, logger: logger}
+	return &DataHandler{db: db, logger: logger, convSvc: convs.NewService(logger, db)}
 }
 
 type listResult struct {
@@ -330,29 +332,6 @@ func (h *DataHandler) listConversations(ctx context.Context, perPage, offset int
 	return items, nil
 }
 
-func (h *DataHandler) getFullConversation(ctx context.Context, convID int) (*models.Conversation, models.MessageSlice, error) {
-	// get conversation
-	conv, err := models.FindConversation(ctx, h.db, convID)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	// get messages
-	query := "WITH RECURSIVE tree AS (" +
-		" SELECT * FROM " + models.TableNames.Messages + " WHERE " + models.MessageColumns.Sha256 + " = $1" +
-		" UNION ALL" +
-		" SELECT m.* FROM " + models.TableNames.Messages + " m" +
-		" JOIN tree t ON m." + models.MessageColumns.Sha256 + " = t." + models.MessageColumns.ParentSha256 +
-		") SELECT * FROM tree"
-	h.logger.Printf("query: %s", query)
-	messages, err := models.Messages(qm.SQL(query, conv.LatestMessageSha256)).All(ctx, h.db)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return conv, messages, nil
-}
-
 func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	// parse args
 	id, err := strconv.Atoi(r.PathValue("id"))
@@ -364,7 +343,7 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// get conversation
-	conv, messages, err := h.getFullConversation(r.Context(), id)
+	conv, messages, err := h.convSvc.GetFullConversation(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
@@ -379,16 +358,22 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 
 	// reformat messages
 	type messageJSON struct {
-		Sha256  string     `json:"sha256"`
-		Content types.JSON `json:"content"`
-		SentAt  time.Time  `json:"sent_at"`
+		Sha256       string     `json:"sha256"`
+		ParentSHA256 *string    `json:"parent_sha256,omitempty"`
+		Content      types.JSON `json:"content"`
+		SentAt       time.Time  `json:"sent_at"`
 	}
 	var messagesJSON []messageJSON
 	for _, m := range messages {
+		var parentSHA *string
+		if m.ParentSha256.Valid {
+			parentSHA = new(hex.EncodeToString(m.ParentSha256.Bytes))
+		}
 		messagesJSON = append(messagesJSON, messageJSON{
-			Sha256:  hex.EncodeToString(m.Sha256),
-			Content: m.Content,
-			SentAt:  m.SentAt,
+			Sha256:       hex.EncodeToString(m.Sha256),
+			ParentSHA256: parentSHA,
+			Content:      m.Content,
+			SentAt:       m.SentAt,
 		})
 	}
 

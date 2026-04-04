@@ -1,17 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { data } from './api';
 import type { ConversationDetail } from './api';
 import { formatDate, JsonView } from './components';
 
-function sortBySentAt(items: ConversationDetail['messages']) {
-  return [...items].sort((a, b) => new Date(a.sent_at).getTime() - new Date(b.sent_at).getTime());
-}
-
 function shortHash(value: string | null | undefined) {
   if (!value) return 'N/A';
   if (value.length <= 16) return value;
-  return `${value.slice(0, 8)}…${value.slice(-8)}`;
+  return `${value.slice(0, 8)}`;
 }
 
 export default function ConversationDetailPage() {
@@ -26,7 +22,7 @@ export default function ConversationDetailPage() {
       .catch((e) => setError(e.message));
   }, [id]);
 
-  const messages = useMemo(() => (item ? sortBySentAt(item.messages) : []), [item]);
+  const messages = item?.messages ?? [];
 
   if (error) return <div className="page"><div className="error-banner">{error}</div></div>;
   if (!item) return <div className="loading">Loading…</div>;

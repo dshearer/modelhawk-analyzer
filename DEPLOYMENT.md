@@ -86,3 +86,13 @@ Regenerate SQLBoiler models after schema changes:
 ```bash
 make sqlboiler
 ```
+
+
+## Access DB
+
+```bash
+ssh modelhawk-postgres.home
+sudo su postgres
+psql
+\c modelhawk
+```
