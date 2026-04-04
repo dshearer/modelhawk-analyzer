@@ -354,6 +354,31 @@ func AddWebauthnCredentialHook(hookPoint boil.HookPoint, webauthnCredentialHook 
 	}
 }
 
+// OneG returns a single webauthnCredential record from the query using the global executor.
+func (q webauthnCredentialQuery) OneG(ctx context.Context) (*WebauthnCredential, error) {
+	return q.One(ctx, boil.GetContextDB())
+}
+
+// OneGP returns a single webauthnCredential record from the query using the global executor, and panics on error.
+func (q webauthnCredentialQuery) OneGP(ctx context.Context) *WebauthnCredential {
+	o, err := q.One(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
+// OneP returns a single webauthnCredential record from the query, and panics on error.
+func (q webauthnCredentialQuery) OneP(ctx context.Context, exec boil.ContextExecutor) *WebauthnCredential {
+	o, err := q.One(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
 // One returns a single webauthnCredential record from the query.
 func (q webauthnCredentialQuery) One(ctx context.Context, exec boil.ContextExecutor) (*WebauthnCredential, error) {
 	o := &WebauthnCredential{}
@@ -373,6 +398,31 @@ func (q webauthnCredentialQuery) One(ctx context.Context, exec boil.ContextExecu
 	}
 
 	return o, nil
+}
+
+// AllG returns all WebauthnCredential records from the query using the global executor.
+func (q webauthnCredentialQuery) AllG(ctx context.Context) (WebauthnCredentialSlice, error) {
+	return q.All(ctx, boil.GetContextDB())
+}
+
+// AllGP returns all WebauthnCredential records from the query using the global executor, and panics on error.
+func (q webauthnCredentialQuery) AllGP(ctx context.Context) WebauthnCredentialSlice {
+	o, err := q.All(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
+// AllP returns all WebauthnCredential records from the query, and panics on error.
+func (q webauthnCredentialQuery) AllP(ctx context.Context, exec boil.ContextExecutor) WebauthnCredentialSlice {
+	o, err := q.All(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
 }
 
 // All returns all WebauthnCredential records from the query.
@@ -395,6 +445,31 @@ func (q webauthnCredentialQuery) All(ctx context.Context, exec boil.ContextExecu
 	return o, nil
 }
 
+// CountG returns the count of all WebauthnCredential records in the query using the global executor
+func (q webauthnCredentialQuery) CountG(ctx context.Context) (int64, error) {
+	return q.Count(ctx, boil.GetContextDB())
+}
+
+// CountGP returns the count of all WebauthnCredential records in the query using the global executor, and panics on error.
+func (q webauthnCredentialQuery) CountGP(ctx context.Context) int64 {
+	c, err := q.Count(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return c
+}
+
+// CountP returns the count of all WebauthnCredential records in the query, and panics on error.
+func (q webauthnCredentialQuery) CountP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	c, err := q.Count(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return c
+}
+
 // Count returns the count of all WebauthnCredential records in the query.
 func (q webauthnCredentialQuery) Count(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
 	var count int64
@@ -408,6 +483,31 @@ func (q webauthnCredentialQuery) Count(ctx context.Context, exec boil.ContextExe
 	}
 
 	return count, nil
+}
+
+// ExistsG checks if the row exists in the table using the global executor.
+func (q webauthnCredentialQuery) ExistsG(ctx context.Context) (bool, error) {
+	return q.Exists(ctx, boil.GetContextDB())
+}
+
+// ExistsGP checks if the row exists in the table using the global executor, and panics on error.
+func (q webauthnCredentialQuery) ExistsGP(ctx context.Context) bool {
+	e, err := q.Exists(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
+}
+
+// ExistsP checks if the row exists in the table, and panics on error.
+func (q webauthnCredentialQuery) ExistsP(ctx context.Context, exec boil.ContextExecutor) bool {
+	e, err := q.Exists(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
 }
 
 // Exists checks if the row exists in the table.
@@ -557,6 +657,34 @@ func (webauthnCredentialL) LoadUser(ctx context.Context, e boil.ContextExecutor,
 	return nil
 }
 
+// SetUserG of the webauthnCredential to the related item.
+// Sets o.R.User to related.
+// Adds o to related.R.WebauthnCredentials.
+// Uses the global database handle.
+func (o *WebauthnCredential) SetUserG(ctx context.Context, insert bool, related *User) error {
+	return o.SetUser(ctx, boil.GetContextDB(), insert, related)
+}
+
+// SetUserP of the webauthnCredential to the related item.
+// Sets o.R.User to related.
+// Adds o to related.R.WebauthnCredentials.
+// Panics on error.
+func (o *WebauthnCredential) SetUserP(ctx context.Context, exec boil.ContextExecutor, insert bool, related *User) {
+	if err := o.SetUser(ctx, exec, insert, related); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// SetUserGP of the webauthnCredential to the related item.
+// Sets o.R.User to related.
+// Adds o to related.R.WebauthnCredentials.
+// Uses the global database handle and panics on error.
+func (o *WebauthnCredential) SetUserGP(ctx context.Context, insert bool, related *User) {
+	if err := o.SetUser(ctx, boil.GetContextDB(), insert, related); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
 // SetUser of the webauthnCredential to the related item.
 // Sets o.R.User to related.
 // Adds o to related.R.WebauthnCredentials.
@@ -615,6 +743,31 @@ func WebauthnCredentials(mods ...qm.QueryMod) webauthnCredentialQuery {
 	return webauthnCredentialQuery{q}
 }
 
+// FindWebauthnCredentialG retrieves a single record by ID.
+func FindWebauthnCredentialG(ctx context.Context, iD []byte, selectCols ...string) (*WebauthnCredential, error) {
+	return FindWebauthnCredential(ctx, boil.GetContextDB(), iD, selectCols...)
+}
+
+// FindWebauthnCredentialP retrieves a single record by ID with an executor, and panics on error.
+func FindWebauthnCredentialP(ctx context.Context, exec boil.ContextExecutor, iD []byte, selectCols ...string) *WebauthnCredential {
+	retobj, err := FindWebauthnCredential(ctx, exec, iD, selectCols...)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return retobj
+}
+
+// FindWebauthnCredentialGP retrieves a single record by ID, and panics on error.
+func FindWebauthnCredentialGP(ctx context.Context, iD []byte, selectCols ...string) *WebauthnCredential {
+	retobj, err := FindWebauthnCredential(ctx, boil.GetContextDB(), iD, selectCols...)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return retobj
+}
+
 // FindWebauthnCredential retrieves a single record by ID with an executor.
 // If selectCols is empty Find will return all columns.
 func FindWebauthnCredential(ctx context.Context, exec boil.ContextExecutor, iD []byte, selectCols ...string) (*WebauthnCredential, error) {
@@ -643,6 +796,27 @@ func FindWebauthnCredential(ctx context.Context, exec boil.ContextExecutor, iD [
 	}
 
 	return webauthnCredentialObj, nil
+}
+
+// InsertG a single record. See Insert for whitelist behavior description.
+func (o *WebauthnCredential) InsertG(ctx context.Context, columns boil.Columns) error {
+	return o.Insert(ctx, boil.GetContextDB(), columns)
+}
+
+// InsertP a single record using an executor, and panics on error. See Insert
+// for whitelist behavior description.
+func (o *WebauthnCredential) InsertP(ctx context.Context, exec boil.ContextExecutor, columns boil.Columns) {
+	if err := o.Insert(ctx, exec, columns); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// InsertGP a single record, and panics on error. See Insert for whitelist
+// behavior description.
+func (o *WebauthnCredential) InsertGP(ctx context.Context, columns boil.Columns) {
+	if err := o.Insert(ctx, boil.GetContextDB(), columns); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // Insert a single record using an executor.
@@ -731,6 +905,34 @@ func (o *WebauthnCredential) Insert(ctx context.Context, exec boil.ContextExecut
 	return o.doAfterInsertHooks(ctx, exec)
 }
 
+// UpdateG a single WebauthnCredential record using the global executor.
+// See Update for more documentation.
+func (o *WebauthnCredential) UpdateG(ctx context.Context, columns boil.Columns) (int64, error) {
+	return o.Update(ctx, boil.GetContextDB(), columns)
+}
+
+// UpdateP uses an executor to update the WebauthnCredential, and panics on error.
+// See Update for more documentation.
+func (o *WebauthnCredential) UpdateP(ctx context.Context, exec boil.ContextExecutor, columns boil.Columns) int64 {
+	rowsAff, err := o.Update(ctx, exec, columns)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateGP a single WebauthnCredential record using the global executor. Panics on error.
+// See Update for more documentation.
+func (o *WebauthnCredential) UpdateGP(ctx context.Context, columns boil.Columns) int64 {
+	rowsAff, err := o.Update(ctx, boil.GetContextDB(), columns)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // Update uses an executor to update the WebauthnCredential.
 // See boil.Columns.UpdateColumnSet documentation to understand column list inference for updates.
 // Update does not automatically update the record in case of default values. Use .Reload() to refresh the records.
@@ -794,6 +996,31 @@ func (o *WebauthnCredential) Update(ctx context.Context, exec boil.ContextExecut
 	return rowsAff, o.doAfterUpdateHooks(ctx, exec)
 }
 
+// UpdateAllP updates all rows with matching column names, and panics on error.
+func (q webauthnCredentialQuery) UpdateAllP(ctx context.Context, exec boil.ContextExecutor, cols M) int64 {
+	rowsAff, err := q.UpdateAll(ctx, exec, cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateAllG updates all rows with the specified column values.
+func (q webauthnCredentialQuery) UpdateAllG(ctx context.Context, cols M) (int64, error) {
+	return q.UpdateAll(ctx, boil.GetContextDB(), cols)
+}
+
+// UpdateAllGP updates all rows with the specified column values, and panics on error.
+func (q webauthnCredentialQuery) UpdateAllGP(ctx context.Context, cols M) int64 {
+	rowsAff, err := q.UpdateAll(ctx, boil.GetContextDB(), cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // UpdateAll updates all rows with the specified column values.
 func (q webauthnCredentialQuery) UpdateAll(ctx context.Context, exec boil.ContextExecutor, cols M) (int64, error) {
 	queries.SetUpdate(q.Query, cols)
@@ -809,6 +1036,31 @@ func (q webauthnCredentialQuery) UpdateAll(ctx context.Context, exec boil.Contex
 	}
 
 	return rowsAff, nil
+}
+
+// UpdateAllG updates all rows with the specified column values.
+func (o WebauthnCredentialSlice) UpdateAllG(ctx context.Context, cols M) (int64, error) {
+	return o.UpdateAll(ctx, boil.GetContextDB(), cols)
+}
+
+// UpdateAllGP updates all rows with the specified column values, and panics on error.
+func (o WebauthnCredentialSlice) UpdateAllGP(ctx context.Context, cols M) int64 {
+	rowsAff, err := o.UpdateAll(ctx, boil.GetContextDB(), cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateAllP updates all rows with the specified column values, and panics on error.
+func (o WebauthnCredentialSlice) UpdateAllP(ctx context.Context, exec boil.ContextExecutor, cols M) int64 {
+	rowsAff, err := o.UpdateAll(ctx, exec, cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
 }
 
 // UpdateAll updates all rows with the specified column values, using an executor.
@@ -857,6 +1109,26 @@ func (o WebauthnCredentialSlice) UpdateAll(ctx context.Context, exec boil.Contex
 		return 0, errors.Wrap(err, "models: unable to retrieve rows affected all in update all webauthnCredential")
 	}
 	return rowsAff, nil
+}
+
+// UpsertG attempts an insert, and does an update or ignore on conflict.
+func (o *WebauthnCredential) UpsertG(ctx context.Context, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) error {
+	return o.Upsert(ctx, boil.GetContextDB(), updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...)
+}
+
+// UpsertGP attempts an insert, and does an update or ignore on conflict. Panics on error.
+func (o *WebauthnCredential) UpsertGP(ctx context.Context, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) {
+	if err := o.Upsert(ctx, boil.GetContextDB(), updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// UpsertP attempts an insert using an executor, and does an update or ignore on conflict.
+// UpsertP panics on error.
+func (o *WebauthnCredential) UpsertP(ctx context.Context, exec boil.ContextExecutor, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) {
+	if err := o.Upsert(ctx, exec, updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // Upsert attempts an insert using an executor, and does an update or ignore on conflict.
@@ -988,6 +1260,36 @@ func (o *WebauthnCredential) Upsert(ctx context.Context, exec boil.ContextExecut
 	return o.doAfterUpsertHooks(ctx, exec)
 }
 
+// DeleteG deletes a single WebauthnCredential record.
+// DeleteG will match against the primary key column to find the record to delete.
+func (o *WebauthnCredential) DeleteG(ctx context.Context) (int64, error) {
+	return o.Delete(ctx, boil.GetContextDB())
+}
+
+// DeleteP deletes a single WebauthnCredential record with an executor.
+// DeleteP will match against the primary key column to find the record to delete.
+// Panics on error.
+func (o *WebauthnCredential) DeleteP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := o.Delete(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteGP deletes a single WebauthnCredential record.
+// DeleteGP will match against the primary key column to find the record to delete.
+// Panics on error.
+func (o *WebauthnCredential) DeleteGP(ctx context.Context) int64 {
+	rowsAff, err := o.Delete(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // Delete deletes a single WebauthnCredential record with an executor.
 // Delete will match against the primary key column to find the record to delete.
 func (o *WebauthnCredential) Delete(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
@@ -1024,6 +1326,30 @@ func (o *WebauthnCredential) Delete(ctx context.Context, exec boil.ContextExecut
 	return rowsAff, nil
 }
 
+func (q webauthnCredentialQuery) DeleteAllG(ctx context.Context) (int64, error) {
+	return q.DeleteAll(ctx, boil.GetContextDB())
+}
+
+// DeleteAllP deletes all rows, and panics on error.
+func (q webauthnCredentialQuery) DeleteAllP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := q.DeleteAll(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteAllGP deletes all rows, and panics on error.
+func (q webauthnCredentialQuery) DeleteAllGP(ctx context.Context) int64 {
+	rowsAff, err := q.DeleteAll(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // DeleteAll deletes all matching rows.
 func (q webauthnCredentialQuery) DeleteAll(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
 	if q.Query == nil {
@@ -1043,6 +1369,31 @@ func (q webauthnCredentialQuery) DeleteAll(ctx context.Context, exec boil.Contex
 	}
 
 	return rowsAff, nil
+}
+
+// DeleteAllG deletes all rows in the slice.
+func (o WebauthnCredentialSlice) DeleteAllG(ctx context.Context) (int64, error) {
+	return o.DeleteAll(ctx, boil.GetContextDB())
+}
+
+// DeleteAllP deletes all rows in the slice, using an executor, and panics on error.
+func (o WebauthnCredentialSlice) DeleteAllP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := o.DeleteAll(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteAllGP deletes all rows in the slice, and panics on error.
+func (o WebauthnCredentialSlice) DeleteAllGP(ctx context.Context) int64 {
+	rowsAff, err := o.DeleteAll(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
 }
 
 // DeleteAll deletes all rows in the slice, using an executor.
@@ -1094,6 +1445,29 @@ func (o WebauthnCredentialSlice) DeleteAll(ctx context.Context, exec boil.Contex
 	return rowsAff, nil
 }
 
+// ReloadG refetches the object from the database using the primary keys.
+func (o *WebauthnCredential) ReloadG(ctx context.Context) error {
+	if o == nil {
+		return errors.New("models: no WebauthnCredential provided for reload")
+	}
+
+	return o.Reload(ctx, boil.GetContextDB())
+}
+
+// ReloadP refetches the object from the database with an executor. Panics on error.
+func (o *WebauthnCredential) ReloadP(ctx context.Context, exec boil.ContextExecutor) {
+	if err := o.Reload(ctx, exec); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// ReloadGP refetches the object from the database and panics on error.
+func (o *WebauthnCredential) ReloadGP(ctx context.Context) {
+	if err := o.Reload(ctx, boil.GetContextDB()); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
 // Reload refetches the object from the database
 // using the primary keys with an executor.
 func (o *WebauthnCredential) Reload(ctx context.Context, exec boil.ContextExecutor) error {
@@ -1104,6 +1478,34 @@ func (o *WebauthnCredential) Reload(ctx context.Context, exec boil.ContextExecut
 
 	*o = *ret
 	return nil
+}
+
+// ReloadAllG refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+func (o *WebauthnCredentialSlice) ReloadAllG(ctx context.Context) error {
+	if o == nil {
+		return errors.New("models: empty WebauthnCredentialSlice provided for reload all")
+	}
+
+	return o.ReloadAll(ctx, boil.GetContextDB())
+}
+
+// ReloadAllP refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+// Panics on error.
+func (o *WebauthnCredentialSlice) ReloadAllP(ctx context.Context, exec boil.ContextExecutor) {
+	if err := o.ReloadAll(ctx, exec); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// ReloadAllGP refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+// Panics on error.
+func (o *WebauthnCredentialSlice) ReloadAllGP(ctx context.Context) {
+	if err := o.ReloadAll(ctx, boil.GetContextDB()); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // ReloadAll refetches every row with matching primary key column values
@@ -1133,6 +1535,31 @@ func (o *WebauthnCredentialSlice) ReloadAll(ctx context.Context, exec boil.Conte
 	*o = slice
 
 	return nil
+}
+
+// WebauthnCredentialExistsG checks if the WebauthnCredential row exists.
+func WebauthnCredentialExistsG(ctx context.Context, iD []byte) (bool, error) {
+	return WebauthnCredentialExists(ctx, boil.GetContextDB(), iD)
+}
+
+// WebauthnCredentialExistsP checks if the WebauthnCredential row exists. Panics on error.
+func WebauthnCredentialExistsP(ctx context.Context, exec boil.ContextExecutor, iD []byte) bool {
+	e, err := WebauthnCredentialExists(ctx, exec, iD)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
+}
+
+// WebauthnCredentialExistsGP checks if the WebauthnCredential row exists. Panics on error.
+func WebauthnCredentialExistsGP(ctx context.Context, iD []byte) bool {
+	e, err := WebauthnCredentialExists(ctx, boil.GetContextDB(), iD)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
 }
 
 // WebauthnCredentialExists checks if the WebauthnCredential row exists.

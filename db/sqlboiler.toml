@@ -1,3 +1,10 @@
+pkgname    = "models"
+output     = "./analyzer/models"
+wipe       = true
+no-tests   = true
+add-global-variants = true
+add-panic-variants  = true
+
 [psql]
   dbname  = "modelhawk"
   host    = "postgres"
@@ -6,11 +13,3 @@
   pass    = "postgres"
   sslmode = "disable"
   schema  = "public"
-
-[main]
-  pkgname    = "models"
-  output     = "models"
-  wipe       = true
-  no-tests   = true
-  add-global-variants = true
-  add-panic-variants  = true

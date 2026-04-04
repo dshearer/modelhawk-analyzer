@@ -63,60 +63,6 @@ var ConversationTableColumns = struct {
 
 // Generated where
 
-type whereHelperint struct{ field string }
-
-func (w whereHelperint) EQ(x int) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.EQ, x) }
-func (w whereHelperint) NEQ(x int) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.NEQ, x) }
-func (w whereHelperint) LT(x int) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.LT, x) }
-func (w whereHelperint) LTE(x int) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.LTE, x) }
-func (w whereHelperint) GT(x int) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.GT, x) }
-func (w whereHelperint) GTE(x int) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.GTE, x) }
-func (w whereHelperint) IN(slice []int) qm.QueryMod {
-	values := make([]interface{}, 0, len(slice))
-	for _, value := range slice {
-		values = append(values, value)
-	}
-	return qm.WhereIn(fmt.Sprintf("%s IN ?", w.field), values...)
-}
-func (w whereHelperint) NIN(slice []int) qm.QueryMod {
-	values := make([]interface{}, 0, len(slice))
-	for _, value := range slice {
-		values = append(values, value)
-	}
-	return qm.WhereNotIn(fmt.Sprintf("%s NOT IN ?", w.field), values...)
-}
-
-type whereHelperstring struct{ field string }
-
-func (w whereHelperstring) EQ(x string) qm.QueryMod      { return qmhelper.Where(w.field, qmhelper.EQ, x) }
-func (w whereHelperstring) NEQ(x string) qm.QueryMod     { return qmhelper.Where(w.field, qmhelper.NEQ, x) }
-func (w whereHelperstring) LT(x string) qm.QueryMod      { return qmhelper.Where(w.field, qmhelper.LT, x) }
-func (w whereHelperstring) LTE(x string) qm.QueryMod     { return qmhelper.Where(w.field, qmhelper.LTE, x) }
-func (w whereHelperstring) GT(x string) qm.QueryMod      { return qmhelper.Where(w.field, qmhelper.GT, x) }
-func (w whereHelperstring) GTE(x string) qm.QueryMod     { return qmhelper.Where(w.field, qmhelper.GTE, x) }
-func (w whereHelperstring) LIKE(x string) qm.QueryMod    { return qm.Where(w.field+" LIKE ?", x) }
-func (w whereHelperstring) NLIKE(x string) qm.QueryMod   { return qm.Where(w.field+" NOT LIKE ?", x) }
-func (w whereHelperstring) ILIKE(x string) qm.QueryMod   { return qm.Where(w.field+" ILIKE ?", x) }
-func (w whereHelperstring) NILIKE(x string) qm.QueryMod  { return qm.Where(w.field+" NOT ILIKE ?", x) }
-func (w whereHelperstring) SIMILAR(x string) qm.QueryMod { return qm.Where(w.field+" SIMILAR TO ?", x) }
-func (w whereHelperstring) NSIMILAR(x string) qm.QueryMod {
-	return qm.Where(w.field+" NOT SIMILAR TO ?", x)
-}
-func (w whereHelperstring) IN(slice []string) qm.QueryMod {
-	values := make([]interface{}, 0, len(slice))
-	for _, value := range slice {
-		values = append(values, value)
-	}
-	return qm.WhereIn(fmt.Sprintf("%s IN ?", w.field), values...)
-}
-func (w whereHelperstring) NIN(slice []string) qm.QueryMod {
-	values := make([]interface{}, 0, len(slice))
-	for _, value := range slice {
-		values = append(values, value)
-	}
-	return qm.WhereNotIn(fmt.Sprintf("%s NOT IN ?", w.field), values...)
-}
-
 type whereHelper__byte struct{ field string }
 
 func (w whereHelper__byte) EQ(x []byte) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.EQ, x) }
@@ -125,27 +71,6 @@ func (w whereHelper__byte) LT(x []byte) qm.QueryMod  { return qmhelper.Where(w.f
 func (w whereHelper__byte) LTE(x []byte) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.LTE, x) }
 func (w whereHelper__byte) GT(x []byte) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.GT, x) }
 func (w whereHelper__byte) GTE(x []byte) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.GTE, x) }
-
-type whereHelpertime_Time struct{ field string }
-
-func (w whereHelpertime_Time) EQ(x time.Time) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.EQ, x)
-}
-func (w whereHelpertime_Time) NEQ(x time.Time) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.NEQ, x)
-}
-func (w whereHelpertime_Time) LT(x time.Time) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.LT, x)
-}
-func (w whereHelpertime_Time) LTE(x time.Time) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.LTE, x)
-}
-func (w whereHelpertime_Time) GT(x time.Time) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.GT, x)
-}
-func (w whereHelpertime_Time) GTE(x time.Time) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.GTE, x)
-}
 
 var ConversationWhere = struct {
 	ID                  whereHelperint
@@ -163,15 +88,35 @@ var ConversationWhere = struct {
 
 // ConversationRels is where relationship names are stored.
 var ConversationRels = struct {
-}{}
+	PolicyConversationEvals string
+}{
+	PolicyConversationEvals: "PolicyConversationEvals",
+}
 
 // conversationR is where relationships are stored.
 type conversationR struct {
+	PolicyConversationEvals PolicyConversationEvalSlice `boil:"PolicyConversationEvals" json:"PolicyConversationEvals" toml:"PolicyConversationEvals" yaml:"PolicyConversationEvals"`
 }
 
 // NewStruct creates a new relationship struct
 func (*conversationR) NewStruct() *conversationR {
 	return &conversationR{}
+}
+
+func (o *Conversation) GetPolicyConversationEvals() PolicyConversationEvalSlice {
+	if o == nil {
+		return nil
+	}
+
+	return o.R.GetPolicyConversationEvals()
+}
+
+func (r *conversationR) GetPolicyConversationEvals() PolicyConversationEvalSlice {
+	if r == nil {
+		return nil
+	}
+
+	return r.PolicyConversationEvals
 }
 
 // conversationL is where Load methods for each relationship are stored.
@@ -418,6 +363,31 @@ func AddConversationHook(hookPoint boil.HookPoint, conversationHook Conversation
 	}
 }
 
+// OneG returns a single conversation record from the query using the global executor.
+func (q conversationQuery) OneG(ctx context.Context) (*Conversation, error) {
+	return q.One(ctx, boil.GetContextDB())
+}
+
+// OneGP returns a single conversation record from the query using the global executor, and panics on error.
+func (q conversationQuery) OneGP(ctx context.Context) *Conversation {
+	o, err := q.One(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
+// OneP returns a single conversation record from the query, and panics on error.
+func (q conversationQuery) OneP(ctx context.Context, exec boil.ContextExecutor) *Conversation {
+	o, err := q.One(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
 // One returns a single conversation record from the query.
 func (q conversationQuery) One(ctx context.Context, exec boil.ContextExecutor) (*Conversation, error) {
 	o := &Conversation{}
@@ -437,6 +407,31 @@ func (q conversationQuery) One(ctx context.Context, exec boil.ContextExecutor) (
 	}
 
 	return o, nil
+}
+
+// AllG returns all Conversation records from the query using the global executor.
+func (q conversationQuery) AllG(ctx context.Context) (ConversationSlice, error) {
+	return q.All(ctx, boil.GetContextDB())
+}
+
+// AllGP returns all Conversation records from the query using the global executor, and panics on error.
+func (q conversationQuery) AllGP(ctx context.Context) ConversationSlice {
+	o, err := q.All(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
+// AllP returns all Conversation records from the query, and panics on error.
+func (q conversationQuery) AllP(ctx context.Context, exec boil.ContextExecutor) ConversationSlice {
+	o, err := q.All(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
 }
 
 // All returns all Conversation records from the query.
@@ -459,6 +454,31 @@ func (q conversationQuery) All(ctx context.Context, exec boil.ContextExecutor) (
 	return o, nil
 }
 
+// CountG returns the count of all Conversation records in the query using the global executor
+func (q conversationQuery) CountG(ctx context.Context) (int64, error) {
+	return q.Count(ctx, boil.GetContextDB())
+}
+
+// CountGP returns the count of all Conversation records in the query using the global executor, and panics on error.
+func (q conversationQuery) CountGP(ctx context.Context) int64 {
+	c, err := q.Count(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return c
+}
+
+// CountP returns the count of all Conversation records in the query, and panics on error.
+func (q conversationQuery) CountP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	c, err := q.Count(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return c
+}
+
 // Count returns the count of all Conversation records in the query.
 func (q conversationQuery) Count(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
 	var count int64
@@ -472,6 +492,31 @@ func (q conversationQuery) Count(ctx context.Context, exec boil.ContextExecutor)
 	}
 
 	return count, nil
+}
+
+// ExistsG checks if the row exists in the table using the global executor.
+func (q conversationQuery) ExistsG(ctx context.Context) (bool, error) {
+	return q.Exists(ctx, boil.GetContextDB())
+}
+
+// ExistsGP checks if the row exists in the table using the global executor, and panics on error.
+func (q conversationQuery) ExistsGP(ctx context.Context) bool {
+	e, err := q.Exists(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
+}
+
+// ExistsP checks if the row exists in the table, and panics on error.
+func (q conversationQuery) ExistsP(ctx context.Context, exec boil.ContextExecutor) bool {
+	e, err := q.Exists(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
 }
 
 // Exists checks if the row exists in the table.
@@ -490,6 +535,217 @@ func (q conversationQuery) Exists(ctx context.Context, exec boil.ContextExecutor
 	return count > 0, nil
 }
 
+// PolicyConversationEvals retrieves all the policy_conversation_eval's PolicyConversationEvals with an executor.
+func (o *Conversation) PolicyConversationEvals(mods ...qm.QueryMod) policyConversationEvalQuery {
+	var queryMods []qm.QueryMod
+	if len(mods) != 0 {
+		queryMods = append(queryMods, mods...)
+	}
+
+	queryMods = append(queryMods,
+		qm.Where("\"policy_conversation_evals\".\"conversation_id\"=?", o.ID),
+	)
+
+	return PolicyConversationEvals(queryMods...)
+}
+
+// LoadPolicyConversationEvals allows an eager lookup of values, cached into the
+// loaded structs of the objects. This is for a 1-M or N-M relationship.
+func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.ContextExecutor, singular bool, maybeConversation interface{}, mods queries.Applicator) error {
+	var slice []*Conversation
+	var object *Conversation
+
+	if singular {
+		var ok bool
+		object, ok = maybeConversation.(*Conversation)
+		if !ok {
+			object = new(Conversation)
+			ok = queries.SetFromEmbeddedStruct(&object, &maybeConversation)
+			if !ok {
+				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", object, maybeConversation))
+			}
+		}
+	} else {
+		s, ok := maybeConversation.(*[]*Conversation)
+		if ok {
+			slice = *s
+		} else {
+			ok = queries.SetFromEmbeddedStruct(&slice, maybeConversation)
+			if !ok {
+				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", slice, maybeConversation))
+			}
+		}
+	}
+
+	args := make(map[interface{}]struct{})
+	if singular {
+		if object.R == nil {
+			object.R = &conversationR{}
+		}
+		args[object.ID] = struct{}{}
+	} else {
+		for _, obj := range slice {
+			if obj.R == nil {
+				obj.R = &conversationR{}
+			}
+			args[obj.ID] = struct{}{}
+		}
+	}
+
+	if len(args) == 0 {
+		return nil
+	}
+
+	argsSlice := make([]interface{}, len(args))
+	i := 0
+	for arg := range args {
+		argsSlice[i] = arg
+		i++
+	}
+
+	query := NewQuery(
+		qm.From(`policy_conversation_evals`),
+		qm.WhereIn(`policy_conversation_evals.conversation_id in ?`, argsSlice...),
+	)
+	if mods != nil {
+		mods.Apply(query)
+	}
+
+	results, err := query.QueryContext(ctx, e)
+	if err != nil {
+		return errors.Wrap(err, "failed to eager load policy_conversation_evals")
+	}
+
+	var resultSlice []*PolicyConversationEval
+	if err = queries.Bind(results, &resultSlice); err != nil {
+		return errors.Wrap(err, "failed to bind eager loaded slice policy_conversation_evals")
+	}
+
+	if err = results.Close(); err != nil {
+		return errors.Wrap(err, "failed to close results in eager load on policy_conversation_evals")
+	}
+	if err = results.Err(); err != nil {
+		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for policy_conversation_evals")
+	}
+
+	if len(policyConversationEvalAfterSelectHooks) != 0 {
+		for _, obj := range resultSlice {
+			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
+				return err
+			}
+		}
+	}
+	if singular {
+		object.R.PolicyConversationEvals = resultSlice
+		for _, foreign := range resultSlice {
+			if foreign.R == nil {
+				foreign.R = &policyConversationEvalR{}
+			}
+			foreign.R.Conversation = object
+		}
+		return nil
+	}
+
+	for _, foreign := range resultSlice {
+		for _, local := range slice {
+			if local.ID == foreign.ConversationID {
+				local.R.PolicyConversationEvals = append(local.R.PolicyConversationEvals, foreign)
+				if foreign.R == nil {
+					foreign.R = &policyConversationEvalR{}
+				}
+				foreign.R.Conversation = local
+				break
+			}
+		}
+	}
+
+	return nil
+}
+
+// AddPolicyConversationEvalsG adds the given related objects to the existing relationships
+// of the conversation, optionally inserting them as new records.
+// Appends related to o.R.PolicyConversationEvals.
+// Sets related.R.Conversation appropriately.
+// Uses the global database handle.
+func (o *Conversation) AddPolicyConversationEvalsG(ctx context.Context, insert bool, related ...*PolicyConversationEval) error {
+	return o.AddPolicyConversationEvals(ctx, boil.GetContextDB(), insert, related...)
+}
+
+// AddPolicyConversationEvalsP adds the given related objects to the existing relationships
+// of the conversation, optionally inserting them as new records.
+// Appends related to o.R.PolicyConversationEvals.
+// Sets related.R.Conversation appropriately.
+// Panics on error.
+func (o *Conversation) AddPolicyConversationEvalsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*PolicyConversationEval) {
+	if err := o.AddPolicyConversationEvals(ctx, exec, insert, related...); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// AddPolicyConversationEvalsGP adds the given related objects to the existing relationships
+// of the conversation, optionally inserting them as new records.
+// Appends related to o.R.PolicyConversationEvals.
+// Sets related.R.Conversation appropriately.
+// Uses the global database handle and panics on error.
+func (o *Conversation) AddPolicyConversationEvalsGP(ctx context.Context, insert bool, related ...*PolicyConversationEval) {
+	if err := o.AddPolicyConversationEvals(ctx, boil.GetContextDB(), insert, related...); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// AddPolicyConversationEvals adds the given related objects to the existing relationships
+// of the conversation, optionally inserting them as new records.
+// Appends related to o.R.PolicyConversationEvals.
+// Sets related.R.Conversation appropriately.
+func (o *Conversation) AddPolicyConversationEvals(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*PolicyConversationEval) error {
+	var err error
+	for _, rel := range related {
+		if insert {
+			rel.ConversationID = o.ID
+			if err = rel.Insert(ctx, exec, boil.Infer()); err != nil {
+				return errors.Wrap(err, "failed to insert into foreign table")
+			}
+		} else {
+			updateQuery := fmt.Sprintf(
+				"UPDATE \"policy_conversation_evals\" SET %s WHERE %s",
+				strmangle.SetParamNames("\"", "\"", 1, []string{"conversation_id"}),
+				strmangle.WhereClause("\"", "\"", 2, policyConversationEvalPrimaryKeyColumns),
+			)
+			values := []interface{}{o.ID, rel.ID}
+
+			if boil.IsDebug(ctx) {
+				writer := boil.DebugWriterFrom(ctx)
+				fmt.Fprintln(writer, updateQuery)
+				fmt.Fprintln(writer, values)
+			}
+			if _, err = exec.ExecContext(ctx, updateQuery, values...); err != nil {
+				return errors.Wrap(err, "failed to update foreign table")
+			}
+
+			rel.ConversationID = o.ID
+		}
+	}
+
+	if o.R == nil {
+		o.R = &conversationR{
+			PolicyConversationEvals: related,
+		}
+	} else {
+		o.R.PolicyConversationEvals = append(o.R.PolicyConversationEvals, related...)
+	}
+
+	for _, rel := range related {
+		if rel.R == nil {
+			rel.R = &policyConversationEvalR{
+				Conversation: o,
+			}
+		} else {
+			rel.R.Conversation = o
+		}
+	}
+	return nil
+}
+
 // Conversations retrieves all the records using an executor.
 func Conversations(mods ...qm.QueryMod) conversationQuery {
 	mods = append(mods, qm.From("\"conversations\""))
@@ -499,6 +755,31 @@ func Conversations(mods ...qm.QueryMod) conversationQuery {
 	}
 
 	return conversationQuery{q}
+}
+
+// FindConversationG retrieves a single record by ID.
+func FindConversationG(ctx context.Context, iD int, selectCols ...string) (*Conversation, error) {
+	return FindConversation(ctx, boil.GetContextDB(), iD, selectCols...)
+}
+
+// FindConversationP retrieves a single record by ID with an executor, and panics on error.
+func FindConversationP(ctx context.Context, exec boil.ContextExecutor, iD int, selectCols ...string) *Conversation {
+	retobj, err := FindConversation(ctx, exec, iD, selectCols...)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return retobj
+}
+
+// FindConversationGP retrieves a single record by ID, and panics on error.
+func FindConversationGP(ctx context.Context, iD int, selectCols ...string) *Conversation {
+	retobj, err := FindConversation(ctx, boil.GetContextDB(), iD, selectCols...)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return retobj
 }
 
 // FindConversation retrieves a single record by ID with an executor.
@@ -529,6 +810,27 @@ func FindConversation(ctx context.Context, exec boil.ContextExecutor, iD int, se
 	}
 
 	return conversationObj, nil
+}
+
+// InsertG a single record. See Insert for whitelist behavior description.
+func (o *Conversation) InsertG(ctx context.Context, columns boil.Columns) error {
+	return o.Insert(ctx, boil.GetContextDB(), columns)
+}
+
+// InsertP a single record using an executor, and panics on error. See Insert
+// for whitelist behavior description.
+func (o *Conversation) InsertP(ctx context.Context, exec boil.ContextExecutor, columns boil.Columns) {
+	if err := o.Insert(ctx, exec, columns); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// InsertGP a single record, and panics on error. See Insert for whitelist
+// behavior description.
+func (o *Conversation) InsertGP(ctx context.Context, columns boil.Columns) {
+	if err := o.Insert(ctx, boil.GetContextDB(), columns); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // Insert a single record using an executor.
@@ -620,6 +922,34 @@ func (o *Conversation) Insert(ctx context.Context, exec boil.ContextExecutor, co
 	return o.doAfterInsertHooks(ctx, exec)
 }
 
+// UpdateG a single Conversation record using the global executor.
+// See Update for more documentation.
+func (o *Conversation) UpdateG(ctx context.Context, columns boil.Columns) (int64, error) {
+	return o.Update(ctx, boil.GetContextDB(), columns)
+}
+
+// UpdateP uses an executor to update the Conversation, and panics on error.
+// See Update for more documentation.
+func (o *Conversation) UpdateP(ctx context.Context, exec boil.ContextExecutor, columns boil.Columns) int64 {
+	rowsAff, err := o.Update(ctx, exec, columns)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateGP a single Conversation record using the global executor. Panics on error.
+// See Update for more documentation.
+func (o *Conversation) UpdateGP(ctx context.Context, columns boil.Columns) int64 {
+	rowsAff, err := o.Update(ctx, boil.GetContextDB(), columns)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // Update uses an executor to update the Conversation.
 // See boil.Columns.UpdateColumnSet documentation to understand column list inference for updates.
 // Update does not automatically update the record in case of default values. Use .Reload() to refresh the records.
@@ -689,6 +1019,31 @@ func (o *Conversation) Update(ctx context.Context, exec boil.ContextExecutor, co
 	return rowsAff, o.doAfterUpdateHooks(ctx, exec)
 }
 
+// UpdateAllP updates all rows with matching column names, and panics on error.
+func (q conversationQuery) UpdateAllP(ctx context.Context, exec boil.ContextExecutor, cols M) int64 {
+	rowsAff, err := q.UpdateAll(ctx, exec, cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateAllG updates all rows with the specified column values.
+func (q conversationQuery) UpdateAllG(ctx context.Context, cols M) (int64, error) {
+	return q.UpdateAll(ctx, boil.GetContextDB(), cols)
+}
+
+// UpdateAllGP updates all rows with the specified column values, and panics on error.
+func (q conversationQuery) UpdateAllGP(ctx context.Context, cols M) int64 {
+	rowsAff, err := q.UpdateAll(ctx, boil.GetContextDB(), cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // UpdateAll updates all rows with the specified column values.
 func (q conversationQuery) UpdateAll(ctx context.Context, exec boil.ContextExecutor, cols M) (int64, error) {
 	queries.SetUpdate(q.Query, cols)
@@ -704,6 +1059,31 @@ func (q conversationQuery) UpdateAll(ctx context.Context, exec boil.ContextExecu
 	}
 
 	return rowsAff, nil
+}
+
+// UpdateAllG updates all rows with the specified column values.
+func (o ConversationSlice) UpdateAllG(ctx context.Context, cols M) (int64, error) {
+	return o.UpdateAll(ctx, boil.GetContextDB(), cols)
+}
+
+// UpdateAllGP updates all rows with the specified column values, and panics on error.
+func (o ConversationSlice) UpdateAllGP(ctx context.Context, cols M) int64 {
+	rowsAff, err := o.UpdateAll(ctx, boil.GetContextDB(), cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateAllP updates all rows with the specified column values, and panics on error.
+func (o ConversationSlice) UpdateAllP(ctx context.Context, exec boil.ContextExecutor, cols M) int64 {
+	rowsAff, err := o.UpdateAll(ctx, exec, cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
 }
 
 // UpdateAll updates all rows with the specified column values, using an executor.
@@ -752,6 +1132,26 @@ func (o ConversationSlice) UpdateAll(ctx context.Context, exec boil.ContextExecu
 		return 0, errors.Wrap(err, "models: unable to retrieve rows affected all in update all conversation")
 	}
 	return rowsAff, nil
+}
+
+// UpsertG attempts an insert, and does an update or ignore on conflict.
+func (o *Conversation) UpsertG(ctx context.Context, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) error {
+	return o.Upsert(ctx, boil.GetContextDB(), updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...)
+}
+
+// UpsertGP attempts an insert, and does an update or ignore on conflict. Panics on error.
+func (o *Conversation) UpsertGP(ctx context.Context, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) {
+	if err := o.Upsert(ctx, boil.GetContextDB(), updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// UpsertP attempts an insert using an executor, and does an update or ignore on conflict.
+// UpsertP panics on error.
+func (o *Conversation) UpsertP(ctx context.Context, exec boil.ContextExecutor, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) {
+	if err := o.Upsert(ctx, exec, updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // Upsert attempts an insert using an executor, and does an update or ignore on conflict.
@@ -884,6 +1284,36 @@ func (o *Conversation) Upsert(ctx context.Context, exec boil.ContextExecutor, up
 	return o.doAfterUpsertHooks(ctx, exec)
 }
 
+// DeleteG deletes a single Conversation record.
+// DeleteG will match against the primary key column to find the record to delete.
+func (o *Conversation) DeleteG(ctx context.Context) (int64, error) {
+	return o.Delete(ctx, boil.GetContextDB())
+}
+
+// DeleteP deletes a single Conversation record with an executor.
+// DeleteP will match against the primary key column to find the record to delete.
+// Panics on error.
+func (o *Conversation) DeleteP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := o.Delete(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteGP deletes a single Conversation record.
+// DeleteGP will match against the primary key column to find the record to delete.
+// Panics on error.
+func (o *Conversation) DeleteGP(ctx context.Context) int64 {
+	rowsAff, err := o.Delete(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // Delete deletes a single Conversation record with an executor.
 // Delete will match against the primary key column to find the record to delete.
 func (o *Conversation) Delete(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
@@ -920,6 +1350,30 @@ func (o *Conversation) Delete(ctx context.Context, exec boil.ContextExecutor) (i
 	return rowsAff, nil
 }
 
+func (q conversationQuery) DeleteAllG(ctx context.Context) (int64, error) {
+	return q.DeleteAll(ctx, boil.GetContextDB())
+}
+
+// DeleteAllP deletes all rows, and panics on error.
+func (q conversationQuery) DeleteAllP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := q.DeleteAll(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteAllGP deletes all rows, and panics on error.
+func (q conversationQuery) DeleteAllGP(ctx context.Context) int64 {
+	rowsAff, err := q.DeleteAll(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // DeleteAll deletes all matching rows.
 func (q conversationQuery) DeleteAll(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
 	if q.Query == nil {
@@ -939,6 +1393,31 @@ func (q conversationQuery) DeleteAll(ctx context.Context, exec boil.ContextExecu
 	}
 
 	return rowsAff, nil
+}
+
+// DeleteAllG deletes all rows in the slice.
+func (o ConversationSlice) DeleteAllG(ctx context.Context) (int64, error) {
+	return o.DeleteAll(ctx, boil.GetContextDB())
+}
+
+// DeleteAllP deletes all rows in the slice, using an executor, and panics on error.
+func (o ConversationSlice) DeleteAllP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := o.DeleteAll(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteAllGP deletes all rows in the slice, and panics on error.
+func (o ConversationSlice) DeleteAllGP(ctx context.Context) int64 {
+	rowsAff, err := o.DeleteAll(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
 }
 
 // DeleteAll deletes all rows in the slice, using an executor.
@@ -990,6 +1469,29 @@ func (o ConversationSlice) DeleteAll(ctx context.Context, exec boil.ContextExecu
 	return rowsAff, nil
 }
 
+// ReloadG refetches the object from the database using the primary keys.
+func (o *Conversation) ReloadG(ctx context.Context) error {
+	if o == nil {
+		return errors.New("models: no Conversation provided for reload")
+	}
+
+	return o.Reload(ctx, boil.GetContextDB())
+}
+
+// ReloadP refetches the object from the database with an executor. Panics on error.
+func (o *Conversation) ReloadP(ctx context.Context, exec boil.ContextExecutor) {
+	if err := o.Reload(ctx, exec); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// ReloadGP refetches the object from the database and panics on error.
+func (o *Conversation) ReloadGP(ctx context.Context) {
+	if err := o.Reload(ctx, boil.GetContextDB()); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
 // Reload refetches the object from the database
 // using the primary keys with an executor.
 func (o *Conversation) Reload(ctx context.Context, exec boil.ContextExecutor) error {
@@ -1000,6 +1502,34 @@ func (o *Conversation) Reload(ctx context.Context, exec boil.ContextExecutor) er
 
 	*o = *ret
 	return nil
+}
+
+// ReloadAllG refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+func (o *ConversationSlice) ReloadAllG(ctx context.Context) error {
+	if o == nil {
+		return errors.New("models: empty ConversationSlice provided for reload all")
+	}
+
+	return o.ReloadAll(ctx, boil.GetContextDB())
+}
+
+// ReloadAllP refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+// Panics on error.
+func (o *ConversationSlice) ReloadAllP(ctx context.Context, exec boil.ContextExecutor) {
+	if err := o.ReloadAll(ctx, exec); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// ReloadAllGP refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+// Panics on error.
+func (o *ConversationSlice) ReloadAllGP(ctx context.Context) {
+	if err := o.ReloadAll(ctx, boil.GetContextDB()); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // ReloadAll refetches every row with matching primary key column values
@@ -1029,6 +1559,31 @@ func (o *ConversationSlice) ReloadAll(ctx context.Context, exec boil.ContextExec
 	*o = slice
 
 	return nil
+}
+
+// ConversationExistsG checks if the Conversation row exists.
+func ConversationExistsG(ctx context.Context, iD int) (bool, error) {
+	return ConversationExists(ctx, boil.GetContextDB(), iD)
+}
+
+// ConversationExistsP checks if the Conversation row exists. Panics on error.
+func ConversationExistsP(ctx context.Context, exec boil.ContextExecutor, iD int) bool {
+	e, err := ConversationExists(ctx, exec, iD)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
+}
+
+// ConversationExistsGP checks if the Conversation row exists. Panics on error.
+func ConversationExistsGP(ctx context.Context, iD int) bool {
+	e, err := ConversationExists(ctx, boil.GetContextDB(), iD)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
 }
 
 // ConversationExists checks if the Conversation row exists.

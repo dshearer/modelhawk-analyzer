@@ -4,19 +4,29 @@
 package models
 
 var TableNames = struct {
-	Conversations       string
-	Messages            string
-	Responses           string
-	SchemaMigrations    string
-	ToolCalls           string
-	Users               string
-	WebauthnCredentials string
+	Alerts                  string
+	ConversationPolicies    string
+	Conversations           string
+	MessagePolicies         string
+	Messages                string
+	PolicyConversationEvals string
+	PolicyMessageEvals      string
+	Responses               string
+	SchemaMigrations        string
+	ToolCalls               string
+	Users                   string
+	WebauthnCredentials     string
 }{
-	Conversations:       "conversations",
-	Messages:            "messages",
-	Responses:           "responses",
-	SchemaMigrations:    "schema_migrations",
-	ToolCalls:           "tool_calls",
-	Users:               "users",
-	WebauthnCredentials: "webauthn_credentials",
+	Alerts:                  "alerts",
+	ConversationPolicies:    "conversation_policies",
+	Conversations:           "conversations",
+	MessagePolicies:         "message_policies",
+	Messages:                "messages",
+	PolicyConversationEvals: "policy_conversation_evals",
+	PolicyMessageEvals:      "policy_message_evals",
+	Responses:               "responses",
+	SchemaMigrations:        "schema_migrations",
+	ToolCalls:               "tool_calls",
+	Users:                   "users",
+	WebauthnCredentials:     "webauthn_credentials",
 }

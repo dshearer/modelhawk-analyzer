@@ -71,15 +71,6 @@ func (w whereHelperint64) NIN(slice []int64) qm.QueryMod {
 	return qm.WhereNotIn(fmt.Sprintf("%s NOT IN ?", w.field), values...)
 }
 
-type whereHelperbool struct{ field string }
-
-func (w whereHelperbool) EQ(x bool) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.EQ, x) }
-func (w whereHelperbool) NEQ(x bool) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.NEQ, x) }
-func (w whereHelperbool) LT(x bool) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.LT, x) }
-func (w whereHelperbool) LTE(x bool) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.LTE, x) }
-func (w whereHelperbool) GT(x bool) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.GT, x) }
-func (w whereHelperbool) GTE(x bool) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.GTE, x) }
-
 var SchemaMigrationWhere = struct {
 	Version whereHelperint64
 	Dirty   whereHelperbool
@@ -345,6 +336,31 @@ func AddSchemaMigrationHook(hookPoint boil.HookPoint, schemaMigrationHook Schema
 	}
 }
 
+// OneG returns a single schemaMigration record from the query using the global executor.
+func (q schemaMigrationQuery) OneG(ctx context.Context) (*SchemaMigration, error) {
+	return q.One(ctx, boil.GetContextDB())
+}
+
+// OneGP returns a single schemaMigration record from the query using the global executor, and panics on error.
+func (q schemaMigrationQuery) OneGP(ctx context.Context) *SchemaMigration {
+	o, err := q.One(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
+// OneP returns a single schemaMigration record from the query, and panics on error.
+func (q schemaMigrationQuery) OneP(ctx context.Context, exec boil.ContextExecutor) *SchemaMigration {
+	o, err := q.One(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
 // One returns a single schemaMigration record from the query.
 func (q schemaMigrationQuery) One(ctx context.Context, exec boil.ContextExecutor) (*SchemaMigration, error) {
 	o := &SchemaMigration{}
@@ -364,6 +380,31 @@ func (q schemaMigrationQuery) One(ctx context.Context, exec boil.ContextExecutor
 	}
 
 	return o, nil
+}
+
+// AllG returns all SchemaMigration records from the query using the global executor.
+func (q schemaMigrationQuery) AllG(ctx context.Context) (SchemaMigrationSlice, error) {
+	return q.All(ctx, boil.GetContextDB())
+}
+
+// AllGP returns all SchemaMigration records from the query using the global executor, and panics on error.
+func (q schemaMigrationQuery) AllGP(ctx context.Context) SchemaMigrationSlice {
+	o, err := q.All(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
+}
+
+// AllP returns all SchemaMigration records from the query, and panics on error.
+func (q schemaMigrationQuery) AllP(ctx context.Context, exec boil.ContextExecutor) SchemaMigrationSlice {
+	o, err := q.All(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return o
 }
 
 // All returns all SchemaMigration records from the query.
@@ -386,6 +427,31 @@ func (q schemaMigrationQuery) All(ctx context.Context, exec boil.ContextExecutor
 	return o, nil
 }
 
+// CountG returns the count of all SchemaMigration records in the query using the global executor
+func (q schemaMigrationQuery) CountG(ctx context.Context) (int64, error) {
+	return q.Count(ctx, boil.GetContextDB())
+}
+
+// CountGP returns the count of all SchemaMigration records in the query using the global executor, and panics on error.
+func (q schemaMigrationQuery) CountGP(ctx context.Context) int64 {
+	c, err := q.Count(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return c
+}
+
+// CountP returns the count of all SchemaMigration records in the query, and panics on error.
+func (q schemaMigrationQuery) CountP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	c, err := q.Count(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return c
+}
+
 // Count returns the count of all SchemaMigration records in the query.
 func (q schemaMigrationQuery) Count(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
 	var count int64
@@ -399,6 +465,31 @@ func (q schemaMigrationQuery) Count(ctx context.Context, exec boil.ContextExecut
 	}
 
 	return count, nil
+}
+
+// ExistsG checks if the row exists in the table using the global executor.
+func (q schemaMigrationQuery) ExistsG(ctx context.Context) (bool, error) {
+	return q.Exists(ctx, boil.GetContextDB())
+}
+
+// ExistsGP checks if the row exists in the table using the global executor, and panics on error.
+func (q schemaMigrationQuery) ExistsGP(ctx context.Context) bool {
+	e, err := q.Exists(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
+}
+
+// ExistsP checks if the row exists in the table, and panics on error.
+func (q schemaMigrationQuery) ExistsP(ctx context.Context, exec boil.ContextExecutor) bool {
+	e, err := q.Exists(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
 }
 
 // Exists checks if the row exists in the table.
@@ -426,6 +517,31 @@ func SchemaMigrations(mods ...qm.QueryMod) schemaMigrationQuery {
 	}
 
 	return schemaMigrationQuery{q}
+}
+
+// FindSchemaMigrationG retrieves a single record by ID.
+func FindSchemaMigrationG(ctx context.Context, version int64, selectCols ...string) (*SchemaMigration, error) {
+	return FindSchemaMigration(ctx, boil.GetContextDB(), version, selectCols...)
+}
+
+// FindSchemaMigrationP retrieves a single record by ID with an executor, and panics on error.
+func FindSchemaMigrationP(ctx context.Context, exec boil.ContextExecutor, version int64, selectCols ...string) *SchemaMigration {
+	retobj, err := FindSchemaMigration(ctx, exec, version, selectCols...)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return retobj
+}
+
+// FindSchemaMigrationGP retrieves a single record by ID, and panics on error.
+func FindSchemaMigrationGP(ctx context.Context, version int64, selectCols ...string) *SchemaMigration {
+	retobj, err := FindSchemaMigration(ctx, boil.GetContextDB(), version, selectCols...)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return retobj
 }
 
 // FindSchemaMigration retrieves a single record by ID with an executor.
@@ -456,6 +572,27 @@ func FindSchemaMigration(ctx context.Context, exec boil.ContextExecutor, version
 	}
 
 	return schemaMigrationObj, nil
+}
+
+// InsertG a single record. See Insert for whitelist behavior description.
+func (o *SchemaMigration) InsertG(ctx context.Context, columns boil.Columns) error {
+	return o.Insert(ctx, boil.GetContextDB(), columns)
+}
+
+// InsertP a single record using an executor, and panics on error. See Insert
+// for whitelist behavior description.
+func (o *SchemaMigration) InsertP(ctx context.Context, exec boil.ContextExecutor, columns boil.Columns) {
+	if err := o.Insert(ctx, exec, columns); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// InsertGP a single record, and panics on error. See Insert for whitelist
+// behavior description.
+func (o *SchemaMigration) InsertGP(ctx context.Context, columns boil.Columns) {
+	if err := o.Insert(ctx, boil.GetContextDB(), columns); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // Insert a single record using an executor.
@@ -537,6 +674,34 @@ func (o *SchemaMigration) Insert(ctx context.Context, exec boil.ContextExecutor,
 	return o.doAfterInsertHooks(ctx, exec)
 }
 
+// UpdateG a single SchemaMigration record using the global executor.
+// See Update for more documentation.
+func (o *SchemaMigration) UpdateG(ctx context.Context, columns boil.Columns) (int64, error) {
+	return o.Update(ctx, boil.GetContextDB(), columns)
+}
+
+// UpdateP uses an executor to update the SchemaMigration, and panics on error.
+// See Update for more documentation.
+func (o *SchemaMigration) UpdateP(ctx context.Context, exec boil.ContextExecutor, columns boil.Columns) int64 {
+	rowsAff, err := o.Update(ctx, exec, columns)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateGP a single SchemaMigration record using the global executor. Panics on error.
+// See Update for more documentation.
+func (o *SchemaMigration) UpdateGP(ctx context.Context, columns boil.Columns) int64 {
+	rowsAff, err := o.Update(ctx, boil.GetContextDB(), columns)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // Update uses an executor to update the SchemaMigration.
 // See boil.Columns.UpdateColumnSet documentation to understand column list inference for updates.
 // Update does not automatically update the record in case of default values. Use .Reload() to refresh the records.
@@ -600,6 +765,31 @@ func (o *SchemaMigration) Update(ctx context.Context, exec boil.ContextExecutor,
 	return rowsAff, o.doAfterUpdateHooks(ctx, exec)
 }
 
+// UpdateAllP updates all rows with matching column names, and panics on error.
+func (q schemaMigrationQuery) UpdateAllP(ctx context.Context, exec boil.ContextExecutor, cols M) int64 {
+	rowsAff, err := q.UpdateAll(ctx, exec, cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateAllG updates all rows with the specified column values.
+func (q schemaMigrationQuery) UpdateAllG(ctx context.Context, cols M) (int64, error) {
+	return q.UpdateAll(ctx, boil.GetContextDB(), cols)
+}
+
+// UpdateAllGP updates all rows with the specified column values, and panics on error.
+func (q schemaMigrationQuery) UpdateAllGP(ctx context.Context, cols M) int64 {
+	rowsAff, err := q.UpdateAll(ctx, boil.GetContextDB(), cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // UpdateAll updates all rows with the specified column values.
 func (q schemaMigrationQuery) UpdateAll(ctx context.Context, exec boil.ContextExecutor, cols M) (int64, error) {
 	queries.SetUpdate(q.Query, cols)
@@ -615,6 +805,31 @@ func (q schemaMigrationQuery) UpdateAll(ctx context.Context, exec boil.ContextEx
 	}
 
 	return rowsAff, nil
+}
+
+// UpdateAllG updates all rows with the specified column values.
+func (o SchemaMigrationSlice) UpdateAllG(ctx context.Context, cols M) (int64, error) {
+	return o.UpdateAll(ctx, boil.GetContextDB(), cols)
+}
+
+// UpdateAllGP updates all rows with the specified column values, and panics on error.
+func (o SchemaMigrationSlice) UpdateAllGP(ctx context.Context, cols M) int64 {
+	rowsAff, err := o.UpdateAll(ctx, boil.GetContextDB(), cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// UpdateAllP updates all rows with the specified column values, and panics on error.
+func (o SchemaMigrationSlice) UpdateAllP(ctx context.Context, exec boil.ContextExecutor, cols M) int64 {
+	rowsAff, err := o.UpdateAll(ctx, exec, cols)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
 }
 
 // UpdateAll updates all rows with the specified column values, using an executor.
@@ -663,6 +878,26 @@ func (o SchemaMigrationSlice) UpdateAll(ctx context.Context, exec boil.ContextEx
 		return 0, errors.Wrap(err, "models: unable to retrieve rows affected all in update all schemaMigration")
 	}
 	return rowsAff, nil
+}
+
+// UpsertG attempts an insert, and does an update or ignore on conflict.
+func (o *SchemaMigration) UpsertG(ctx context.Context, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) error {
+	return o.Upsert(ctx, boil.GetContextDB(), updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...)
+}
+
+// UpsertGP attempts an insert, and does an update or ignore on conflict. Panics on error.
+func (o *SchemaMigration) UpsertGP(ctx context.Context, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) {
+	if err := o.Upsert(ctx, boil.GetContextDB(), updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// UpsertP attempts an insert using an executor, and does an update or ignore on conflict.
+// UpsertP panics on error.
+func (o *SchemaMigration) UpsertP(ctx context.Context, exec boil.ContextExecutor, updateOnConflict bool, conflictColumns []string, updateColumns, insertColumns boil.Columns, opts ...UpsertOptionFunc) {
+	if err := o.Upsert(ctx, exec, updateOnConflict, conflictColumns, updateColumns, insertColumns, opts...); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // Upsert attempts an insert using an executor, and does an update or ignore on conflict.
@@ -787,6 +1022,36 @@ func (o *SchemaMigration) Upsert(ctx context.Context, exec boil.ContextExecutor,
 	return o.doAfterUpsertHooks(ctx, exec)
 }
 
+// DeleteG deletes a single SchemaMigration record.
+// DeleteG will match against the primary key column to find the record to delete.
+func (o *SchemaMigration) DeleteG(ctx context.Context) (int64, error) {
+	return o.Delete(ctx, boil.GetContextDB())
+}
+
+// DeleteP deletes a single SchemaMigration record with an executor.
+// DeleteP will match against the primary key column to find the record to delete.
+// Panics on error.
+func (o *SchemaMigration) DeleteP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := o.Delete(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteGP deletes a single SchemaMigration record.
+// DeleteGP will match against the primary key column to find the record to delete.
+// Panics on error.
+func (o *SchemaMigration) DeleteGP(ctx context.Context) int64 {
+	rowsAff, err := o.Delete(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // Delete deletes a single SchemaMigration record with an executor.
 // Delete will match against the primary key column to find the record to delete.
 func (o *SchemaMigration) Delete(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
@@ -823,6 +1088,30 @@ func (o *SchemaMigration) Delete(ctx context.Context, exec boil.ContextExecutor)
 	return rowsAff, nil
 }
 
+func (q schemaMigrationQuery) DeleteAllG(ctx context.Context) (int64, error) {
+	return q.DeleteAll(ctx, boil.GetContextDB())
+}
+
+// DeleteAllP deletes all rows, and panics on error.
+func (q schemaMigrationQuery) DeleteAllP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := q.DeleteAll(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteAllGP deletes all rows, and panics on error.
+func (q schemaMigrationQuery) DeleteAllGP(ctx context.Context) int64 {
+	rowsAff, err := q.DeleteAll(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
 // DeleteAll deletes all matching rows.
 func (q schemaMigrationQuery) DeleteAll(ctx context.Context, exec boil.ContextExecutor) (int64, error) {
 	if q.Query == nil {
@@ -842,6 +1131,31 @@ func (q schemaMigrationQuery) DeleteAll(ctx context.Context, exec boil.ContextEx
 	}
 
 	return rowsAff, nil
+}
+
+// DeleteAllG deletes all rows in the slice.
+func (o SchemaMigrationSlice) DeleteAllG(ctx context.Context) (int64, error) {
+	return o.DeleteAll(ctx, boil.GetContextDB())
+}
+
+// DeleteAllP deletes all rows in the slice, using an executor, and panics on error.
+func (o SchemaMigrationSlice) DeleteAllP(ctx context.Context, exec boil.ContextExecutor) int64 {
+	rowsAff, err := o.DeleteAll(ctx, exec)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
+}
+
+// DeleteAllGP deletes all rows in the slice, and panics on error.
+func (o SchemaMigrationSlice) DeleteAllGP(ctx context.Context) int64 {
+	rowsAff, err := o.DeleteAll(ctx, boil.GetContextDB())
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return rowsAff
 }
 
 // DeleteAll deletes all rows in the slice, using an executor.
@@ -893,6 +1207,29 @@ func (o SchemaMigrationSlice) DeleteAll(ctx context.Context, exec boil.ContextEx
 	return rowsAff, nil
 }
 
+// ReloadG refetches the object from the database using the primary keys.
+func (o *SchemaMigration) ReloadG(ctx context.Context) error {
+	if o == nil {
+		return errors.New("models: no SchemaMigration provided for reload")
+	}
+
+	return o.Reload(ctx, boil.GetContextDB())
+}
+
+// ReloadP refetches the object from the database with an executor. Panics on error.
+func (o *SchemaMigration) ReloadP(ctx context.Context, exec boil.ContextExecutor) {
+	if err := o.Reload(ctx, exec); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// ReloadGP refetches the object from the database and panics on error.
+func (o *SchemaMigration) ReloadGP(ctx context.Context) {
+	if err := o.Reload(ctx, boil.GetContextDB()); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
 // Reload refetches the object from the database
 // using the primary keys with an executor.
 func (o *SchemaMigration) Reload(ctx context.Context, exec boil.ContextExecutor) error {
@@ -903,6 +1240,34 @@ func (o *SchemaMigration) Reload(ctx context.Context, exec boil.ContextExecutor)
 
 	*o = *ret
 	return nil
+}
+
+// ReloadAllG refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+func (o *SchemaMigrationSlice) ReloadAllG(ctx context.Context) error {
+	if o == nil {
+		return errors.New("models: empty SchemaMigrationSlice provided for reload all")
+	}
+
+	return o.ReloadAll(ctx, boil.GetContextDB())
+}
+
+// ReloadAllP refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+// Panics on error.
+func (o *SchemaMigrationSlice) ReloadAllP(ctx context.Context, exec boil.ContextExecutor) {
+	if err := o.ReloadAll(ctx, exec); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// ReloadAllGP refetches every row with matching primary key column values
+// and overwrites the original object slice with the newly updated slice.
+// Panics on error.
+func (o *SchemaMigrationSlice) ReloadAllGP(ctx context.Context) {
+	if err := o.ReloadAll(ctx, boil.GetContextDB()); err != nil {
+		panic(boil.WrapErr(err))
+	}
 }
 
 // ReloadAll refetches every row with matching primary key column values
@@ -932,6 +1297,31 @@ func (o *SchemaMigrationSlice) ReloadAll(ctx context.Context, exec boil.ContextE
 	*o = slice
 
 	return nil
+}
+
+// SchemaMigrationExistsG checks if the SchemaMigration row exists.
+func SchemaMigrationExistsG(ctx context.Context, version int64) (bool, error) {
+	return SchemaMigrationExists(ctx, boil.GetContextDB(), version)
+}
+
+// SchemaMigrationExistsP checks if the SchemaMigration row exists. Panics on error.
+func SchemaMigrationExistsP(ctx context.Context, exec boil.ContextExecutor, version int64) bool {
+	e, err := SchemaMigrationExists(ctx, exec, version)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
+}
+
+// SchemaMigrationExistsGP checks if the SchemaMigration row exists. Panics on error.
+func SchemaMigrationExistsGP(ctx context.Context, version int64) bool {
+	e, err := SchemaMigrationExists(ctx, boil.GetContextDB(), version)
+	if err != nil {
+		panic(boil.WrapErr(err))
+	}
+
+	return e
 }
 
 // SchemaMigrationExists checks if the SchemaMigration row exists.
