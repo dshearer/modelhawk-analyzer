@@ -108,6 +108,7 @@ func main() {
 
 	root.AddCommand(usersCmd(openDB))
 	root.AddCommand(remakeConvsCmd(openDB))
+	root.AddCommand(copilotCmd(openDB))
 
 	if err := root.Execute(); err != nil {
 		os.Exit(1)
