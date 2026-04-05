@@ -1,6 +1,6 @@
 const API_BASE = '/api';
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
@@ -12,7 +12,23 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({ error: res.statusText }));
     throw new ApiError(res.status, body.error || res.statusText);
   }
-  return res.json();
+
+  // Some endpoints (e.g. DELETE) return 204 with no payload.
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const contentLength = res.headers.get('Content-Length');
+  if (contentLength === '0') {
+    return undefined as T;
+  }
+
+  const text = await res.text();
+  if (text.trim() === '') {
+    return undefined as T;
+  }
+
+  return JSON.parse(text) as T;
 }
 
 export class ApiError extends Error {

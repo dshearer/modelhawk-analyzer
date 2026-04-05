@@ -6,11 +6,8 @@ import (
 	"math"
 	"net/http"
 	"strconv"
-	"time"
 
-	"github.com/aarondl/sqlboiler/v4/boil"
-	"github.com/aarondl/sqlboiler/v4/queries/qm"
-	"github.com/dylan/modelhawk-analyzer/analyzer/models"
+	"github.com/dylan/modelhawk-analyzer/analyzer/mherrors"
 )
 
 // PolicyRequest is the request payload for creating/updating policies
@@ -23,27 +20,19 @@ func (h *DataHandler) ListMessagePolicies(w http.ResponseWriter, r *http.Request
 	page, perPage := parsePagination(r)
 	offset := (page - 1) * perPage
 
-	total, err := models.MessagePolicies().Count(r.Context(), h.db)
+	total, err := h.policySvc.CountMessagePolicies(r.Context())
 	if err != nil {
 		h.logger.Printf("count message policies error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
-	items, err := models.MessagePolicies(
-		qm.OrderBy(models.MessagePolicyColumns.UpdatedAt+" DESC"),
-		qm.Limit(perPage),
-		qm.Offset(offset),
-	).All(r.Context(), h.db)
+	items, err := h.policySvc.GetAllMessagePolicies(r.Context(), perPage, offset)
 	if err != nil {
 		h.logger.Printf("list message policies error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	if items == nil {
-		items = models.MessagePolicySlice{}
-	}
-
 	if err := writeJSON(w, http.StatusOK, listResult{
 		Items:      items,
 		Total:      total,
@@ -65,9 +54,10 @@ func (h *DataHandler) GetMessagePolicy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	policy, err := models.FindMessagePolicy(r.Context(), h.db, id)
+	policy, err := h.policySvc.GetMessagePolicy(r.Context(), id)
+
 	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+		if errors.Is(err, mherrors.ErrNotFound) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
 				h.logger.Printf("write json error: %v", err)
 			}
@@ -93,13 +83,14 @@ func (h *DataHandler) CreateMessagePolicy(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	policy := &models.MessagePolicy{
-		Policy:    req.Policy,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-	}
-
-	if err := policy.Insert(r.Context(), h.db, boil.Infer()); err != nil {
+	policy, err := h.policySvc.CreateMessagePolicy(r.Context(), req.Policy)
+	if err != nil {
+		if errors.Is(err, mherrors.ErrInvalidInput) {
+			if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "policy cannot be empty"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
 		h.logger.Printf("create message policy error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -128,23 +119,20 @@ func (h *DataHandler) UpdateMessagePolicy(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	policy, err := models.FindMessagePolicy(r.Context(), h.db, id)
+	policy, err := h.policySvc.UpdateMessagePolicy(r.Context(), id, req.Policy)
 	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+		if errors.Is(err, mherrors.ErrNotFound) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
 				h.logger.Printf("write json error: %v", err)
 			}
 			return
 		}
-		h.logger.Printf("find message policy error: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
-	policy.Policy = req.Policy
-	policy.UpdatedAt = time.Now()
-
-	if _, err := policy.Update(r.Context(), h.db, boil.Infer()); err != nil {
+		if errors.Is(err, mherrors.ErrInvalidInput) {
+			if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "policy cannot be empty"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
 		h.logger.Printf("update message policy error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -165,20 +153,13 @@ func (h *DataHandler) DeleteMessagePolicy(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	policy, err := models.FindMessagePolicy(r.Context(), h.db, id)
-	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+	if err := h.policySvc.DeleteMessagePolicy(r.Context(), id); err != nil {
+		if errors.Is(err, mherrors.ErrNotFound) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
 				h.logger.Printf("write json error: %v", err)
 			}
 			return
 		}
-		h.logger.Printf("find message policy error: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
-	if _, err := policy.Delete(r.Context(), h.db); err != nil {
 		h.logger.Printf("delete message policy error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -192,27 +173,19 @@ func (h *DataHandler) ListConversationPolicies(w http.ResponseWriter, r *http.Re
 	page, perPage := parsePagination(r)
 	offset := (page - 1) * perPage
 
-	total, err := models.ConversationPolicies().Count(r.Context(), h.db)
+	total, err := h.policySvc.CountConversationPolicies(r.Context())
 	if err != nil {
 		h.logger.Printf("count conversation policies error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
-	items, err := models.ConversationPolicies(
-		qm.OrderBy(models.ConversationPolicyColumns.UpdatedAt+" DESC"),
-		qm.Limit(perPage),
-		qm.Offset(offset),
-	).All(r.Context(), h.db)
+	items, err := h.policySvc.GetAllConversationPolicies(r.Context(), perPage, offset)
 	if err != nil {
 		h.logger.Printf("list conversation policies error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	if items == nil {
-		items = models.ConversationPolicySlice{}
-	}
-
 	if err := writeJSON(w, http.StatusOK, listResult{
 		Items:      items,
 		Total:      total,
@@ -234,9 +207,9 @@ func (h *DataHandler) GetConversationPolicy(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	policy, err := models.FindConversationPolicy(r.Context(), h.db, id)
+	policy, err := h.policySvc.GetConversationPolicy(r.Context(), id)
 	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+		if errors.Is(err, mherrors.ErrNotFound) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
 				h.logger.Printf("write json error: %v", err)
 			}
@@ -262,13 +235,14 @@ func (h *DataHandler) CreateConversationPolicy(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	policy := &models.ConversationPolicy{
-		Policy:    req.Policy,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-	}
-
-	if err := policy.Insert(r.Context(), h.db, boil.Infer()); err != nil {
+	policy, err := h.policySvc.CreateConversationPolicy(r.Context(), req.Policy)
+	if err != nil {
+		if errors.Is(err, mherrors.ErrInvalidInput) {
+			if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "policy cannot be empty"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
 		h.logger.Printf("create conversation policy error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -297,23 +271,20 @@ func (h *DataHandler) UpdateConversationPolicy(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	policy, err := models.FindConversationPolicy(r.Context(), h.db, id)
+	policy, err := h.policySvc.UpdateConversationPolicy(r.Context(), id, req.Policy)
 	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+		if errors.Is(err, mherrors.ErrNotFound) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
 				h.logger.Printf("write json error: %v", err)
 			}
 			return
 		}
-		h.logger.Printf("find conversation policy error: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
-	policy.Policy = req.Policy
-	policy.UpdatedAt = time.Now()
-
-	if _, err := policy.Update(r.Context(), h.db, boil.Infer()); err != nil {
+		if errors.Is(err, mherrors.ErrInvalidInput) {
+			if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "policy cannot be empty"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
 		h.logger.Printf("update conversation policy error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -334,20 +305,13 @@ func (h *DataHandler) DeleteConversationPolicy(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	policy, err := models.FindConversationPolicy(r.Context(), h.db, id)
-	if err != nil {
-		if errors.Is(err, errors.New("no rows in result set")) {
+	if err := h.policySvc.DeleteConversationPolicy(r.Context(), id); err != nil {
+		if errors.Is(err, mherrors.ErrNotFound) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
 				h.logger.Printf("write json error: %v", err)
 			}
 			return
 		}
-		h.logger.Printf("find conversation policy error: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
-	if _, err := policy.Delete(r.Context(), h.db); err != nil {
 		h.logger.Printf("delete conversation policy error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
