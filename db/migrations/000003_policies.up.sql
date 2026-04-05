@@ -1,45 +1,45 @@
-CREATE TABLE IF NOT EXISTS message_policies (
+CREATE TABLE IF NOT EXISTS policies (
     id SERIAL PRIMARY KEY,
-    policy TEXT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    content JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS conversation_policies (
+CREATE TABLE IF NOT EXISTS frozen_policy (
     id SERIAL PRIMARY KEY,
-    policy TEXT NOT NULL,
+    policy_name VARCHAR(255) NOT NULL,
+    content JSONB NOT NULL,
+    sha256 BYTEA NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS alerts (
+CREATE TABLE IF NOT EXISTS evaluation (
     id SERIAL PRIMARY KEY,
-    violation_description TEXT NOT NULL,
-    dismissed BOOLEAN NOT NULL DEFAULT FALSE,
+    frozen_policy_id INT NOT NULL REFERENCES frozen_policy(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS policy_message_evals (
+CREATE TABLE IF NOT EXISTS message_rule_violation (
     id SERIAL PRIMARY KEY,
-    message_policy_id INT NOT NULL REFERENCES message_policies(id),
+    evaluation_id INT NOT NULL REFERENCES evaluation(id),
+    rule_index INT NOT NULL,
     message_sha256 BYTEA NOT NULL REFERENCES messages(sha256),
-    alert_id INT REFERENCES alerts(id),
+    description TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (evaluation_id, rule_index, message_sha256)
 );
 
-CREATE INDEX IF NOT EXISTS idx_policy_message_evals_policy_id ON policy_message_evals(message_policy_id);
-CREATE INDEX IF NOT EXISTS idx_policy_message_evals_message_sha256 ON policy_message_evals(message_sha256);
-
-CREATE TABLE IF NOT EXISTS policy_conversation_evals (
+CREATE TABLE IF NOT EXISTS conversation_rule_violation (
     id SERIAL PRIMARY KEY,
-    conversation_policy_id INT NOT NULL REFERENCES conversation_policies(id),
+    evaluation_id INT NOT NULL REFERENCES evaluation(id),
+    rule_index INT NOT NULL,
     conversation_id INT NOT NULL REFERENCES conversations(id),
-    alert_id INT REFERENCES alerts(id),
+    description TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (evaluation_id, rule_index, conversation_id)
 );
-
-CREATE INDEX IF NOT EXISTS idx_policy_conversation_evals_policy_id ON policy_conversation_evals(conversation_policy_id);
-CREATE INDEX IF NOT EXISTS idx_policy_conversation_evals_conversation_id ON policy_conversation_evals(conversation_id);

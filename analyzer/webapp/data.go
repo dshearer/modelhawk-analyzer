@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log"
 	"math"
@@ -15,17 +16,24 @@ import (
 	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
+	"github.com/dylan/modelhawk-analyzer/analyzer/policies"
 )
 
 // DataHandler serves the REST API for browsing database content.
 type DataHandler struct {
-	db      *sql.DB
-	logger  *log.Logger
-	convSvc *convs.Service
+	db        *sql.DB
+	logger    *log.Logger
+	convSvc   *convs.Service
+	policySvc *policies.Service
 }
 
 func NewDataHandler(db *sql.DB, logger *log.Logger) *DataHandler {
-	return &DataHandler{db: db, logger: logger, convSvc: convs.NewService(logger, db)}
+	return &DataHandler{
+		db:        db,
+		logger:    logger,
+		convSvc:   convs.NewService(logger, db),
+		policySvc: policies.NewService(logger, db),
+	}
 }
 
 type listResult struct {
@@ -415,6 +423,156 @@ func (h *DataHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	}); err != nil {
 		h.logger.Printf("write json error: %v", err)
 	}
+}
+
+type policyRequest struct {
+	Name    string          `json:"name"`
+	Content policies.Content `json:"content"`
+}
+
+// ListPolicies returns a paginated list of policies.
+func (h *DataHandler) ListPolicies(w http.ResponseWriter, r *http.Request) {
+	page, perPage := parsePagination(r)
+
+	items, total, err := h.policySvc.List(r.Context(), page, perPage)
+	if err != nil {
+		h.logger.Printf("list policies error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writeJSON(w, http.StatusOK, listResult{
+		Items:      items,
+		Total:      total,
+		Page:       page,
+		PerPage:    perPage,
+		TotalPages: int(math.Ceil(float64(total) / float64(perPage))),
+	}); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+// GetPolicy returns a single policy by ID.
+func (h *DataHandler) GetPolicy(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	policy, err := h.policySvc.Get(r.Context(), id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
+		h.logger.Printf("get policy error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writeJSON(w, http.StatusOK, policy); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+// CreatePolicy creates a new policy.
+func (h *DataHandler) CreatePolicy(w http.ResponseWriter, r *http.Request) {
+	var req policyRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+	if req.Name == "" {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "name is required"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	policy, err := h.policySvc.Create(r.Context(), req.Name, req.Content)
+	if err != nil {
+		h.logger.Printf("create policy error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writeJSON(w, http.StatusCreated, policy); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+// UpdatePolicy updates an existing policy.
+func (h *DataHandler) UpdatePolicy(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	var req policyRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+	if req.Name == "" {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "name is required"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	policy, err := h.policySvc.Update(r.Context(), id, req.Name, req.Content)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
+		h.logger.Printf("update policy error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writeJSON(w, http.StatusOK, policy); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+// DeletePolicy deletes a policy by ID.
+func (h *DataHandler) DeletePolicy(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	if err := h.policySvc.Delete(r.Context(), id); err != nil {
+		if err == sql.ErrNoRows {
+			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
+		h.logger.Printf("delete policy error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func parsePagination(r *http.Request) (page, perPage int) {

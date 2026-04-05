@@ -4,29 +4,31 @@
 package models
 
 var TableNames = struct {
-	Alerts                  string
-	ConversationPolicies    string
-	Conversations           string
-	MessagePolicies         string
-	Messages                string
-	PolicyConversationEvals string
-	PolicyMessageEvals      string
-	Responses               string
-	SchemaMigrations        string
-	ToolCalls               string
-	Users                   string
-	WebauthnCredentials     string
+	ConversationRuleViolation string
+	Conversations             string
+	CopilotRuntimeTokens      string
+	Evaluation                string
+	FrozenPolicy              string
+	MessageRuleViolation      string
+	Messages                  string
+	Policies                  string
+	Responses                 string
+	SchemaMigrations          string
+	ToolCalls                 string
+	Users                     string
+	WebauthnCredentials       string
 }{
-	Alerts:                  "alerts",
-	ConversationPolicies:    "conversation_policies",
-	Conversations:           "conversations",
-	MessagePolicies:         "message_policies",
-	Messages:                "messages",
-	PolicyConversationEvals: "policy_conversation_evals",
-	PolicyMessageEvals:      "policy_message_evals",
-	Responses:               "responses",
-	SchemaMigrations:        "schema_migrations",
-	ToolCalls:               "tool_calls",
-	Users:                   "users",
-	WebauthnCredentials:     "webauthn_credentials",
+	ConversationRuleViolation: "conversation_rule_violation",
+	Conversations:             "conversations",
+	CopilotRuntimeTokens:      "copilot_runtime_tokens",
+	Evaluation:                "evaluation",
+	FrozenPolicy:              "frozen_policy",
+	MessageRuleViolation:      "message_rule_violation",
+	Messages:                  "messages",
+	Policies:                  "policies",
+	Responses:                 "responses",
+	SchemaMigrations:          "schema_migrations",
+	ToolCalls:                 "tool_calls",
+	Users:                     "users",
+	WebauthnCredentials:       "webauthn_credentials",
 }

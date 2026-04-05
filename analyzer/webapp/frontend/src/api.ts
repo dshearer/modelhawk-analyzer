@@ -12,6 +12,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({ error: res.statusText }));
     throw new ApiError(res.status, body.error || res.statusText);
   }
+  if (res.status === 204) return undefined as T;
   return res.json();
 }
 
@@ -72,6 +73,23 @@ export interface ConversationDetail {
   messages: ConversationMessage[];
 }
 
+export interface PolicyRule {
+  description: string;
+}
+
+export interface PolicyContent {
+  message_rules: PolicyRule[];
+  conversation_rules: PolicyRule[];
+}
+
+export interface Policy {
+  id: number;
+  name: string;
+  content: PolicyContent;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Stats {
   response_count: number;
   tool_call_count: number;
@@ -94,4 +112,13 @@ export const data = {
   apps: () => request<string[]>('/apps'),
   toolNames: () => request<string[]>('/tool-names'),
   stats: () => request<Stats>('/stats'),
+  policies: (params?: Record<string, string>) =>
+    request<ListResult<Policy>>(`/policies?${new URLSearchParams(params)}`),
+  policy: (id: number) => request<Policy>(`/policies/${id}`),
+  createPolicy: (body: { name: string; content: PolicyContent }) =>
+    request<Policy>('/policies', { method: 'POST', body: JSON.stringify(body) }),
+  updatePolicy: (id: number, body: { name: string; content: PolicyContent }) =>
+    request<Policy>(`/policies/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deletePolicy: (id: number) =>
+    request<void>(`/policies/${id}`, { method: 'DELETE' }),
 };

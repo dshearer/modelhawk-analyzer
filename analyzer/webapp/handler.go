@@ -27,6 +27,11 @@ func Handler(db *sql.DB, logger *log.Logger) http.Handler {
 	mux.HandleFunc("GET /api/apps", data.ListApps)
 	mux.HandleFunc("GET /api/tool-names", data.ListToolNames)
 	mux.HandleFunc("GET /api/stats", data.Stats)
+	mux.HandleFunc("GET /api/policies", data.ListPolicies)
+	mux.HandleFunc("GET /api/policies/{id}", data.GetPolicy)
+	mux.HandleFunc("POST /api/policies", data.CreatePolicy)
+	mux.HandleFunc("PUT /api/policies/{id}", data.UpdatePolicy)
+	mux.HandleFunc("DELETE /api/policies/{id}", data.DeletePolicy)
 
 	// Serve embedded SPA frontend
 	distFS, err := fs.Sub(frontendFS, "frontend/dist")

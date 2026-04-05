@@ -70,27 +70,6 @@ var MessageTableColumns = struct {
 
 // Generated where
 
-type whereHelpertypes_JSON struct{ field string }
-
-func (w whereHelpertypes_JSON) EQ(x types.JSON) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.EQ, x)
-}
-func (w whereHelpertypes_JSON) NEQ(x types.JSON) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.NEQ, x)
-}
-func (w whereHelpertypes_JSON) LT(x types.JSON) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.LT, x)
-}
-func (w whereHelpertypes_JSON) LTE(x types.JSON) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.LTE, x)
-}
-func (w whereHelpertypes_JSON) GT(x types.JSON) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.GT, x)
-}
-func (w whereHelpertypes_JSON) GTE(x types.JSON) qm.QueryMod {
-	return qmhelper.Where(w.field, qmhelper.GTE, x)
-}
-
 type whereHelpernull_Bytes struct{ field string }
 
 func (w whereHelpernull_Bytes) EQ(x null.Bytes) qm.QueryMod {
@@ -133,14 +112,14 @@ var MessageWhere = struct {
 
 // MessageRels is where relationship names are stored.
 var MessageRels = struct {
-	MessageSha256PolicyMessageEvals string
+	MessageSha256MessageRuleViolations string
 }{
-	MessageSha256PolicyMessageEvals: "MessageSha256PolicyMessageEvals",
+	MessageSha256MessageRuleViolations: "MessageSha256MessageRuleViolations",
 }
 
 // messageR is where relationships are stored.
 type messageR struct {
-	MessageSha256PolicyMessageEvals PolicyMessageEvalSlice `boil:"MessageSha256PolicyMessageEvals" json:"MessageSha256PolicyMessageEvals" toml:"MessageSha256PolicyMessageEvals" yaml:"MessageSha256PolicyMessageEvals"`
+	MessageSha256MessageRuleViolations MessageRuleViolationSlice `boil:"MessageSha256MessageRuleViolations" json:"MessageSha256MessageRuleViolations" toml:"MessageSha256MessageRuleViolations" yaml:"MessageSha256MessageRuleViolations"`
 }
 
 // NewStruct creates a new relationship struct
@@ -148,20 +127,20 @@ func (*messageR) NewStruct() *messageR {
 	return &messageR{}
 }
 
-func (o *Message) GetMessageSha256PolicyMessageEvals() PolicyMessageEvalSlice {
+func (o *Message) GetMessageSha256MessageRuleViolations() MessageRuleViolationSlice {
 	if o == nil {
 		return nil
 	}
 
-	return o.R.GetMessageSha256PolicyMessageEvals()
+	return o.R.GetMessageSha256MessageRuleViolations()
 }
 
-func (r *messageR) GetMessageSha256PolicyMessageEvals() PolicyMessageEvalSlice {
+func (r *messageR) GetMessageSha256MessageRuleViolations() MessageRuleViolationSlice {
 	if r == nil {
 		return nil
 	}
 
-	return r.MessageSha256PolicyMessageEvals
+	return r.MessageSha256MessageRuleViolations
 }
 
 // messageL is where Load methods for each relationship are stored.
@@ -580,23 +559,23 @@ func (q messageQuery) Exists(ctx context.Context, exec boil.ContextExecutor) (bo
 	return count > 0, nil
 }
 
-// MessageSha256PolicyMessageEvals retrieves all the policy_message_eval's PolicyMessageEvals with an executor via message_sha256 column.
-func (o *Message) MessageSha256PolicyMessageEvals(mods ...qm.QueryMod) policyMessageEvalQuery {
+// MessageSha256MessageRuleViolations retrieves all the message_rule_violation's MessageRuleViolations with an executor via message_sha256 column.
+func (o *Message) MessageSha256MessageRuleViolations(mods ...qm.QueryMod) messageRuleViolationQuery {
 	var queryMods []qm.QueryMod
 	if len(mods) != 0 {
 		queryMods = append(queryMods, mods...)
 	}
 
 	queryMods = append(queryMods,
-		qm.Where("\"policy_message_evals\".\"message_sha256\"=?", o.Sha256),
+		qm.Where("\"message_rule_violation\".\"message_sha256\"=?", o.Sha256),
 	)
 
-	return PolicyMessageEvals(queryMods...)
+	return MessageRuleViolations(queryMods...)
 }
 
-// LoadMessageSha256PolicyMessageEvals allows an eager lookup of values, cached into the
+// LoadMessageSha256MessageRuleViolations allows an eager lookup of values, cached into the
 // loaded structs of the objects. This is for a 1-M or N-M relationship.
-func (messageL) LoadMessageSha256PolicyMessageEvals(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessage interface{}, mods queries.Applicator) error {
+func (messageL) LoadMessageSha256MessageRuleViolations(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessage interface{}, mods queries.Applicator) error {
 	var slice []*Message
 	var object *Message
 
@@ -649,8 +628,8 @@ func (messageL) LoadMessageSha256PolicyMessageEvals(ctx context.Context, e boil.
 	}
 
 	query := NewQuery(
-		qm.From(`policy_message_evals`),
-		qm.WhereIn(`policy_message_evals.message_sha256 in ?`, argsSlice...),
+		qm.From(`message_rule_violation`),
+		qm.WhereIn(`message_rule_violation.message_sha256 in ?`, argsSlice...),
 	)
 	if mods != nil {
 		mods.Apply(query)
@@ -658,22 +637,22 @@ func (messageL) LoadMessageSha256PolicyMessageEvals(ctx context.Context, e boil.
 
 	results, err := query.QueryContext(ctx, e)
 	if err != nil {
-		return errors.Wrap(err, "failed to eager load policy_message_evals")
+		return errors.Wrap(err, "failed to eager load message_rule_violation")
 	}
 
-	var resultSlice []*PolicyMessageEval
+	var resultSlice []*MessageRuleViolation
 	if err = queries.Bind(results, &resultSlice); err != nil {
-		return errors.Wrap(err, "failed to bind eager loaded slice policy_message_evals")
+		return errors.Wrap(err, "failed to bind eager loaded slice message_rule_violation")
 	}
 
 	if err = results.Close(); err != nil {
-		return errors.Wrap(err, "failed to close results in eager load on policy_message_evals")
+		return errors.Wrap(err, "failed to close results in eager load on message_rule_violation")
 	}
 	if err = results.Err(); err != nil {
-		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for policy_message_evals")
+		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for message_rule_violation")
 	}
 
-	if len(policyMessageEvalAfterSelectHooks) != 0 {
+	if len(messageRuleViolationAfterSelectHooks) != 0 {
 		for _, obj := range resultSlice {
 			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
 				return err
@@ -681,10 +660,10 @@ func (messageL) LoadMessageSha256PolicyMessageEvals(ctx context.Context, e boil.
 		}
 	}
 	if singular {
-		object.R.MessageSha256PolicyMessageEvals = resultSlice
+		object.R.MessageSha256MessageRuleViolations = resultSlice
 		for _, foreign := range resultSlice {
 			if foreign.R == nil {
-				foreign.R = &policyMessageEvalR{}
+				foreign.R = &messageRuleViolationR{}
 			}
 			foreign.R.MessageSha256Message = object
 		}
@@ -694,9 +673,9 @@ func (messageL) LoadMessageSha256PolicyMessageEvals(ctx context.Context, e boil.
 	for _, foreign := range resultSlice {
 		for _, local := range slice {
 			if queries.Equal(local.Sha256, foreign.MessageSha256) {
-				local.R.MessageSha256PolicyMessageEvals = append(local.R.MessageSha256PolicyMessageEvals, foreign)
+				local.R.MessageSha256MessageRuleViolations = append(local.R.MessageSha256MessageRuleViolations, foreign)
 				if foreign.R == nil {
-					foreign.R = &policyMessageEvalR{}
+					foreign.R = &messageRuleViolationR{}
 				}
 				foreign.R.MessageSha256Message = local
 				break
@@ -707,42 +686,42 @@ func (messageL) LoadMessageSha256PolicyMessageEvals(ctx context.Context, e boil.
 	return nil
 }
 
-// AddMessageSha256PolicyMessageEvalsG adds the given related objects to the existing relationships
+// AddMessageSha256MessageRuleViolationsG adds the given related objects to the existing relationships
 // of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256PolicyMessageEvals.
+// Appends related to o.R.MessageSha256MessageRuleViolations.
 // Sets related.R.MessageSha256Message appropriately.
 // Uses the global database handle.
-func (o *Message) AddMessageSha256PolicyMessageEvalsG(ctx context.Context, insert bool, related ...*PolicyMessageEval) error {
-	return o.AddMessageSha256PolicyMessageEvals(ctx, boil.GetContextDB(), insert, related...)
+func (o *Message) AddMessageSha256MessageRuleViolationsG(ctx context.Context, insert bool, related ...*MessageRuleViolation) error {
+	return o.AddMessageSha256MessageRuleViolations(ctx, boil.GetContextDB(), insert, related...)
 }
 
-// AddMessageSha256PolicyMessageEvalsP adds the given related objects to the existing relationships
+// AddMessageSha256MessageRuleViolationsP adds the given related objects to the existing relationships
 // of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256PolicyMessageEvals.
+// Appends related to o.R.MessageSha256MessageRuleViolations.
 // Sets related.R.MessageSha256Message appropriately.
 // Panics on error.
-func (o *Message) AddMessageSha256PolicyMessageEvalsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*PolicyMessageEval) {
-	if err := o.AddMessageSha256PolicyMessageEvals(ctx, exec, insert, related...); err != nil {
+func (o *Message) AddMessageSha256MessageRuleViolationsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*MessageRuleViolation) {
+	if err := o.AddMessageSha256MessageRuleViolations(ctx, exec, insert, related...); err != nil {
 		panic(boil.WrapErr(err))
 	}
 }
 
-// AddMessageSha256PolicyMessageEvalsGP adds the given related objects to the existing relationships
+// AddMessageSha256MessageRuleViolationsGP adds the given related objects to the existing relationships
 // of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256PolicyMessageEvals.
+// Appends related to o.R.MessageSha256MessageRuleViolations.
 // Sets related.R.MessageSha256Message appropriately.
 // Uses the global database handle and panics on error.
-func (o *Message) AddMessageSha256PolicyMessageEvalsGP(ctx context.Context, insert bool, related ...*PolicyMessageEval) {
-	if err := o.AddMessageSha256PolicyMessageEvals(ctx, boil.GetContextDB(), insert, related...); err != nil {
+func (o *Message) AddMessageSha256MessageRuleViolationsGP(ctx context.Context, insert bool, related ...*MessageRuleViolation) {
+	if err := o.AddMessageSha256MessageRuleViolations(ctx, boil.GetContextDB(), insert, related...); err != nil {
 		panic(boil.WrapErr(err))
 	}
 }
 
-// AddMessageSha256PolicyMessageEvals adds the given related objects to the existing relationships
+// AddMessageSha256MessageRuleViolations adds the given related objects to the existing relationships
 // of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256PolicyMessageEvals.
+// Appends related to o.R.MessageSha256MessageRuleViolations.
 // Sets related.R.MessageSha256Message appropriately.
-func (o *Message) AddMessageSha256PolicyMessageEvals(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*PolicyMessageEval) error {
+func (o *Message) AddMessageSha256MessageRuleViolations(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*MessageRuleViolation) error {
 	var err error
 	for _, rel := range related {
 		if insert {
@@ -752,9 +731,9 @@ func (o *Message) AddMessageSha256PolicyMessageEvals(ctx context.Context, exec b
 			}
 		} else {
 			updateQuery := fmt.Sprintf(
-				"UPDATE \"policy_message_evals\" SET %s WHERE %s",
+				"UPDATE \"message_rule_violation\" SET %s WHERE %s",
 				strmangle.SetParamNames("\"", "\"", 1, []string{"message_sha256"}),
-				strmangle.WhereClause("\"", "\"", 2, policyMessageEvalPrimaryKeyColumns),
+				strmangle.WhereClause("\"", "\"", 2, messageRuleViolationPrimaryKeyColumns),
 			)
 			values := []interface{}{o.Sha256, rel.ID}
 
@@ -773,15 +752,15 @@ func (o *Message) AddMessageSha256PolicyMessageEvals(ctx context.Context, exec b
 
 	if o.R == nil {
 		o.R = &messageR{
-			MessageSha256PolicyMessageEvals: related,
+			MessageSha256MessageRuleViolations: related,
 		}
 	} else {
-		o.R.MessageSha256PolicyMessageEvals = append(o.R.MessageSha256PolicyMessageEvals, related...)
+		o.R.MessageSha256MessageRuleViolations = append(o.R.MessageSha256MessageRuleViolations, related...)
 	}
 
 	for _, rel := range related {
 		if rel.R == nil {
-			rel.R = &policyMessageEvalR{
+			rel.R = &messageRuleViolationR{
 				MessageSha256Message: o,
 			}
 		} else {

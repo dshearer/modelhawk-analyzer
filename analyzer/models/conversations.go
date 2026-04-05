@@ -88,14 +88,14 @@ var ConversationWhere = struct {
 
 // ConversationRels is where relationship names are stored.
 var ConversationRels = struct {
-	PolicyConversationEvals string
+	ConversationRuleViolations string
 }{
-	PolicyConversationEvals: "PolicyConversationEvals",
+	ConversationRuleViolations: "ConversationRuleViolations",
 }
 
 // conversationR is where relationships are stored.
 type conversationR struct {
-	PolicyConversationEvals PolicyConversationEvalSlice `boil:"PolicyConversationEvals" json:"PolicyConversationEvals" toml:"PolicyConversationEvals" yaml:"PolicyConversationEvals"`
+	ConversationRuleViolations ConversationRuleViolationSlice `boil:"ConversationRuleViolations" json:"ConversationRuleViolations" toml:"ConversationRuleViolations" yaml:"ConversationRuleViolations"`
 }
 
 // NewStruct creates a new relationship struct
@@ -103,20 +103,20 @@ func (*conversationR) NewStruct() *conversationR {
 	return &conversationR{}
 }
 
-func (o *Conversation) GetPolicyConversationEvals() PolicyConversationEvalSlice {
+func (o *Conversation) GetConversationRuleViolations() ConversationRuleViolationSlice {
 	if o == nil {
 		return nil
 	}
 
-	return o.R.GetPolicyConversationEvals()
+	return o.R.GetConversationRuleViolations()
 }
 
-func (r *conversationR) GetPolicyConversationEvals() PolicyConversationEvalSlice {
+func (r *conversationR) GetConversationRuleViolations() ConversationRuleViolationSlice {
 	if r == nil {
 		return nil
 	}
 
-	return r.PolicyConversationEvals
+	return r.ConversationRuleViolations
 }
 
 // conversationL is where Load methods for each relationship are stored.
@@ -535,23 +535,23 @@ func (q conversationQuery) Exists(ctx context.Context, exec boil.ContextExecutor
 	return count > 0, nil
 }
 
-// PolicyConversationEvals retrieves all the policy_conversation_eval's PolicyConversationEvals with an executor.
-func (o *Conversation) PolicyConversationEvals(mods ...qm.QueryMod) policyConversationEvalQuery {
+// ConversationRuleViolations retrieves all the conversation_rule_violation's ConversationRuleViolations with an executor.
+func (o *Conversation) ConversationRuleViolations(mods ...qm.QueryMod) conversationRuleViolationQuery {
 	var queryMods []qm.QueryMod
 	if len(mods) != 0 {
 		queryMods = append(queryMods, mods...)
 	}
 
 	queryMods = append(queryMods,
-		qm.Where("\"policy_conversation_evals\".\"conversation_id\"=?", o.ID),
+		qm.Where("\"conversation_rule_violation\".\"conversation_id\"=?", o.ID),
 	)
 
-	return PolicyConversationEvals(queryMods...)
+	return ConversationRuleViolations(queryMods...)
 }
 
-// LoadPolicyConversationEvals allows an eager lookup of values, cached into the
+// LoadConversationRuleViolations allows an eager lookup of values, cached into the
 // loaded structs of the objects. This is for a 1-M or N-M relationship.
-func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.ContextExecutor, singular bool, maybeConversation interface{}, mods queries.Applicator) error {
+func (conversationL) LoadConversationRuleViolations(ctx context.Context, e boil.ContextExecutor, singular bool, maybeConversation interface{}, mods queries.Applicator) error {
 	var slice []*Conversation
 	var object *Conversation
 
@@ -604,8 +604,8 @@ func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.Con
 	}
 
 	query := NewQuery(
-		qm.From(`policy_conversation_evals`),
-		qm.WhereIn(`policy_conversation_evals.conversation_id in ?`, argsSlice...),
+		qm.From(`conversation_rule_violation`),
+		qm.WhereIn(`conversation_rule_violation.conversation_id in ?`, argsSlice...),
 	)
 	if mods != nil {
 		mods.Apply(query)
@@ -613,22 +613,22 @@ func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.Con
 
 	results, err := query.QueryContext(ctx, e)
 	if err != nil {
-		return errors.Wrap(err, "failed to eager load policy_conversation_evals")
+		return errors.Wrap(err, "failed to eager load conversation_rule_violation")
 	}
 
-	var resultSlice []*PolicyConversationEval
+	var resultSlice []*ConversationRuleViolation
 	if err = queries.Bind(results, &resultSlice); err != nil {
-		return errors.Wrap(err, "failed to bind eager loaded slice policy_conversation_evals")
+		return errors.Wrap(err, "failed to bind eager loaded slice conversation_rule_violation")
 	}
 
 	if err = results.Close(); err != nil {
-		return errors.Wrap(err, "failed to close results in eager load on policy_conversation_evals")
+		return errors.Wrap(err, "failed to close results in eager load on conversation_rule_violation")
 	}
 	if err = results.Err(); err != nil {
-		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for policy_conversation_evals")
+		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for conversation_rule_violation")
 	}
 
-	if len(policyConversationEvalAfterSelectHooks) != 0 {
+	if len(conversationRuleViolationAfterSelectHooks) != 0 {
 		for _, obj := range resultSlice {
 			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
 				return err
@@ -636,10 +636,10 @@ func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.Con
 		}
 	}
 	if singular {
-		object.R.PolicyConversationEvals = resultSlice
+		object.R.ConversationRuleViolations = resultSlice
 		for _, foreign := range resultSlice {
 			if foreign.R == nil {
-				foreign.R = &policyConversationEvalR{}
+				foreign.R = &conversationRuleViolationR{}
 			}
 			foreign.R.Conversation = object
 		}
@@ -649,9 +649,9 @@ func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.Con
 	for _, foreign := range resultSlice {
 		for _, local := range slice {
 			if local.ID == foreign.ConversationID {
-				local.R.PolicyConversationEvals = append(local.R.PolicyConversationEvals, foreign)
+				local.R.ConversationRuleViolations = append(local.R.ConversationRuleViolations, foreign)
 				if foreign.R == nil {
-					foreign.R = &policyConversationEvalR{}
+					foreign.R = &conversationRuleViolationR{}
 				}
 				foreign.R.Conversation = local
 				break
@@ -662,42 +662,42 @@ func (conversationL) LoadPolicyConversationEvals(ctx context.Context, e boil.Con
 	return nil
 }
 
-// AddPolicyConversationEvalsG adds the given related objects to the existing relationships
+// AddConversationRuleViolationsG adds the given related objects to the existing relationships
 // of the conversation, optionally inserting them as new records.
-// Appends related to o.R.PolicyConversationEvals.
+// Appends related to o.R.ConversationRuleViolations.
 // Sets related.R.Conversation appropriately.
 // Uses the global database handle.
-func (o *Conversation) AddPolicyConversationEvalsG(ctx context.Context, insert bool, related ...*PolicyConversationEval) error {
-	return o.AddPolicyConversationEvals(ctx, boil.GetContextDB(), insert, related...)
+func (o *Conversation) AddConversationRuleViolationsG(ctx context.Context, insert bool, related ...*ConversationRuleViolation) error {
+	return o.AddConversationRuleViolations(ctx, boil.GetContextDB(), insert, related...)
 }
 
-// AddPolicyConversationEvalsP adds the given related objects to the existing relationships
+// AddConversationRuleViolationsP adds the given related objects to the existing relationships
 // of the conversation, optionally inserting them as new records.
-// Appends related to o.R.PolicyConversationEvals.
+// Appends related to o.R.ConversationRuleViolations.
 // Sets related.R.Conversation appropriately.
 // Panics on error.
-func (o *Conversation) AddPolicyConversationEvalsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*PolicyConversationEval) {
-	if err := o.AddPolicyConversationEvals(ctx, exec, insert, related...); err != nil {
+func (o *Conversation) AddConversationRuleViolationsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*ConversationRuleViolation) {
+	if err := o.AddConversationRuleViolations(ctx, exec, insert, related...); err != nil {
 		panic(boil.WrapErr(err))
 	}
 }
 
-// AddPolicyConversationEvalsGP adds the given related objects to the existing relationships
+// AddConversationRuleViolationsGP adds the given related objects to the existing relationships
 // of the conversation, optionally inserting them as new records.
-// Appends related to o.R.PolicyConversationEvals.
+// Appends related to o.R.ConversationRuleViolations.
 // Sets related.R.Conversation appropriately.
 // Uses the global database handle and panics on error.
-func (o *Conversation) AddPolicyConversationEvalsGP(ctx context.Context, insert bool, related ...*PolicyConversationEval) {
-	if err := o.AddPolicyConversationEvals(ctx, boil.GetContextDB(), insert, related...); err != nil {
+func (o *Conversation) AddConversationRuleViolationsGP(ctx context.Context, insert bool, related ...*ConversationRuleViolation) {
+	if err := o.AddConversationRuleViolations(ctx, boil.GetContextDB(), insert, related...); err != nil {
 		panic(boil.WrapErr(err))
 	}
 }
 
-// AddPolicyConversationEvals adds the given related objects to the existing relationships
+// AddConversationRuleViolations adds the given related objects to the existing relationships
 // of the conversation, optionally inserting them as new records.
-// Appends related to o.R.PolicyConversationEvals.
+// Appends related to o.R.ConversationRuleViolations.
 // Sets related.R.Conversation appropriately.
-func (o *Conversation) AddPolicyConversationEvals(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*PolicyConversationEval) error {
+func (o *Conversation) AddConversationRuleViolations(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*ConversationRuleViolation) error {
 	var err error
 	for _, rel := range related {
 		if insert {
@@ -707,9 +707,9 @@ func (o *Conversation) AddPolicyConversationEvals(ctx context.Context, exec boil
 			}
 		} else {
 			updateQuery := fmt.Sprintf(
-				"UPDATE \"policy_conversation_evals\" SET %s WHERE %s",
+				"UPDATE \"conversation_rule_violation\" SET %s WHERE %s",
 				strmangle.SetParamNames("\"", "\"", 1, []string{"conversation_id"}),
-				strmangle.WhereClause("\"", "\"", 2, policyConversationEvalPrimaryKeyColumns),
+				strmangle.WhereClause("\"", "\"", 2, conversationRuleViolationPrimaryKeyColumns),
 			)
 			values := []interface{}{o.ID, rel.ID}
 
@@ -728,15 +728,15 @@ func (o *Conversation) AddPolicyConversationEvals(ctx context.Context, exec boil
 
 	if o.R == nil {
 		o.R = &conversationR{
-			PolicyConversationEvals: related,
+			ConversationRuleViolations: related,
 		}
 	} else {
-		o.R.PolicyConversationEvals = append(o.R.PolicyConversationEvals, related...)
+		o.R.ConversationRuleViolations = append(o.R.ConversationRuleViolations, related...)
 	}
 
 	for _, rel := range related {
 		if rel.R == nil {
-			rel.R = &policyConversationEvalR{
+			rel.R = &conversationRuleViolationR{
 				Conversation: o,
 			}
 		} else {
