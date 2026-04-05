@@ -28,18 +28,6 @@ func Handler(db *sql.DB, logger *log.Logger) http.Handler {
 	mux.HandleFunc("GET /api/tool-names", data.ListToolNames)
 	mux.HandleFunc("GET /api/stats", data.Stats)
 
-	// Policy routes
-	mux.HandleFunc("GET /api/policies/messages", data.ListMessagePolicies)
-	mux.HandleFunc("GET /api/policies/messages/{id}", data.GetMessagePolicy)
-	mux.HandleFunc("POST /api/policies/messages", data.CreateMessagePolicy)
-	mux.HandleFunc("PUT /api/policies/messages/{id}", data.UpdateMessagePolicy)
-	mux.HandleFunc("DELETE /api/policies/messages/{id}", data.DeleteMessagePolicy)
-	mux.HandleFunc("GET /api/policies/conversations", data.ListConversationPolicies)
-	mux.HandleFunc("GET /api/policies/conversations/{id}", data.GetConversationPolicy)
-	mux.HandleFunc("POST /api/policies/conversations", data.CreateConversationPolicy)
-	mux.HandleFunc("PUT /api/policies/conversations/{id}", data.UpdateConversationPolicy)
-	mux.HandleFunc("DELETE /api/policies/conversations/{id}", data.DeleteConversationPolicy)
-
 	// Serve embedded SPA frontend
 	distFS, err := fs.Sub(frontendFS, "frontend/dist")
 	if err != nil {
