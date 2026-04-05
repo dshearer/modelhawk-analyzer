@@ -7,6 +7,7 @@ import ToolCallsPage from './ToolCallsPage';
 import ToolCallDetailPage from './ToolCallDetailPage';
 import ConversationsPage from './ConversationsPage';
 import ConversationDetailPage from './ConversationDetailPage';
+import PoliciesPage from './PoliciesPage';
 import './index.css';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/tool-calls/:id" element={<ToolCallDetailPage />} />
           <Route path="/conversations" element={<ConversationsPage />} />
           <Route path="/conversations/:id" element={<ConversationDetailPage />} />
+          <Route path="/policies" element={<PoliciesPage />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Route>
       </Routes>
