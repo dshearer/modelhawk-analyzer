@@ -13,7 +13,6 @@ import (
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
-	"github.com/dylan/modelhawk-analyzer/analyzer/mherrors"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 	"github.com/gowebpki/jcs"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -176,10 +175,7 @@ func (s *Service) GetFullConversation(ctx context.Context, convID int) (*models.
 	// get conversation
 	conv, err := models.FindConversation(ctx, s.db, convID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil, mherrors.ErrNotFound
-		}
-		return nil, nil, fmt.Errorf("failed to fetch conversation: %w", err)
+		return nil, nil, err
 	}
 
 	// get messages

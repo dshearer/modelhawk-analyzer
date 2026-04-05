@@ -24,20 +24,10 @@ body {
   line-height: 1.5;
 }
 
-html,
-body,
-#root {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-
 /* Layout */
 .layout {
   display: flex;
   min-height: 100vh;
-  width: 100%;
-  max-width: 100%;
 }
 
 .sidebar {
@@ -84,9 +74,8 @@ body,
 
 .content {
   flex: 1;
-  min-width: 0;
   padding: 2rem;
-  overflow-x: hidden;
+  overflow-x: auto;
 }
 
 /* Login page */
@@ -168,9 +157,7 @@ body,
 
 /* Page */
 .page {
-  width: 100%;
   max-width: 1200px;
-  min-width: 0;
 }
 
 .page h2 {
@@ -221,7 +208,6 @@ body,
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
-  table-layout: fixed;
 }
 
 .data-table th,
@@ -229,14 +215,6 @@ body,
   padding: 0.625rem 0.75rem;
   text-align: left;
   border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.data-table code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
 .data-table th {

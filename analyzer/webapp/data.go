@@ -15,24 +15,17 @@ import (
 	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
-	"github.com/dylan/modelhawk-analyzer/analyzer/policies"
 )
 
 // DataHandler serves the REST API for browsing database content.
 type DataHandler struct {
-	db        *sql.DB
-	logger    *log.Logger
-	convSvc   *convs.Service
-	policySvc *policies.Service
+	db      *sql.DB
+	logger  *log.Logger
+	convSvc *convs.Service
 }
 
 func NewDataHandler(db *sql.DB, logger *log.Logger) *DataHandler {
-	return &DataHandler{
-		db:        db,
-		logger:    logger,
-		convSvc:   convs.NewService(logger, db),
-		policySvc: policies.NewService(db),
-	}
+	return &DataHandler{db: db, logger: logger, convSvc: convs.NewService(logger, db)}
 }
 
 type listResult struct {

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { request } from './api';
 import type { ListResult } from './api';
 
 interface Policy {
@@ -9,11 +8,24 @@ interface Policy {
   updated_at: string;
 }
 
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  }
+  return res.json();
+}
+
 export default function PoliciesPage() {
   const [activeTab, setActiveTab] = useState<'message' | 'conversation'>('message');
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [loading, setLoading] = useState(false);
-  const [actionBusy, setActionBusy] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editText, setEditText] = useState('');
   const [newPolicyText, setNewPolicyText] = useState('');
@@ -42,20 +54,20 @@ export default function PoliciesPage() {
       setError('Policy cannot be empty');
       return;
     }
-    setActionBusy(true);
+    setLoading(true);
     setError('');
     try {
       const path = activeTab === 'message' ? '/policies/messages' : '/policies/conversations';
-      const created = await request<Policy>(path, {
+      await request<Policy>(path, {
         method: 'POST',
         body: JSON.stringify({ policy: newPolicyText }),
       });
-      setPolicies((prev) => [created, ...prev]);
       setNewPolicyText('');
+      await loadPolicies();
     } catch (err) {
       setError(String(err));
     } finally {
-      setActionBusy(false);
+      setLoading(false);
     }
   };
 
@@ -64,36 +76,36 @@ export default function PoliciesPage() {
       setError('Policy cannot be empty');
       return;
     }
-    setActionBusy(true);
+    setLoading(true);
     setError('');
     try {
       const path = activeTab === 'message' ? `/policies/messages/${id}` : `/policies/conversations/${id}`;
-      const updated = await request<Policy>(path, {
+      await request<Policy>(path, {
         method: 'PUT',
         body: JSON.stringify({ policy: editText }),
       });
-      setPolicies((prev) => prev.map((p) => (p.id === id ? updated : p)));
       setEditingId(null);
       setEditText('');
+      await loadPolicies();
     } catch (err) {
       setError(String(err));
     } finally {
-      setActionBusy(false);
+      setLoading(false);
     }
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this policy?')) return;
-    setActionBusy(true);
+    setLoading(true);
     setError('');
     try {
       const path = activeTab === 'message' ? `/policies/messages/${id}` : `/policies/conversations/${id}`;
       await request(`${path}`, { method: 'DELETE' });
-      setPolicies((prev) => prev.filter((p) => p.id !== id));
+      await loadPolicies();
     } catch (err) {
       setError(String(err));
     } finally {
-      setActionBusy(false);
+      setLoading(false);
     }
   };
 
@@ -103,7 +115,7 @@ export default function PoliciesPage() {
   };
 
   return (
-    <div style={{ padding: '20px', width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflowX: 'hidden' }}>
+    <div style={{ padding: '20px' }}>
       <h1>Policies</h1>
 
       <div style={{ marginBottom: '20px', borderBottom: '2px solid #444' }}>
@@ -187,15 +199,15 @@ export default function PoliciesPage() {
         />
         <button
           onClick={handleCreate}
-          disabled={loading || actionBusy}
+          disabled={loading}
           style={{
             padding: '10px 20px',
             background: '#0d6efd',
             color: '#fff',
             border: 'none',
             borderRadius: '4px',
-            cursor: loading || actionBusy ? 'not-allowed' : 'pointer',
-            opacity: loading || actionBusy ? 0.6 : 1,
+            cursor: loading ? 'not-allowed' : 'pointer',
+            opacity: loading ? 0.6 : 1,
             fontWeight: 'bold',
           }}
         >
@@ -205,28 +217,26 @@ export default function PoliciesPage() {
 
       {loading && <p style={{ color: '#999' }}>Loading...</p>}
 
-      <div style={{ width: '100%', maxWidth: '100%' }}>
+      <div>
         {policies.length === 0 ? (
           <p style={{ color: '#999' }}>No policies found.</p>
         ) : (
-          <div style={{ width: '100%', overflowX: 'auto' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                marginTop: '20px',
-                tableLayout: 'fixed',
-              }}
-            >
-              <thead>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              marginTop: '20px',
+            }}
+          >
+            <thead>
               <tr style={{ background: '#1a1a1a', borderBottom: '2px solid #444' }}>
                 <th style={{ padding: '12px', textAlign: 'left', color: '#e0e0e0', fontWeight: 'bold' }}>ID</th>
                 <th style={{ padding: '12px', textAlign: 'left', color: '#e0e0e0', fontWeight: 'bold' }}>Policy</th>
                 <th style={{ padding: '12px', textAlign: 'left', color: '#e0e0e0', fontWeight: 'bold' }}>Created</th>
                 <th style={{ padding: '12px', textAlign: 'center', color: '#e0e0e0', fontWeight: 'bold' }}>Actions</th>
               </tr>
-              </thead>
-              <tbody>
+            </thead>
+            <tbody>
               {policies.map((policy, idx) => (
                 <tr key={policy.id} style={{ borderBottom: '1px solid #333', background: idx % 2 === 0 ? '#0a0a0a' : '#121212' }}>
                   <td style={{ padding: '12px', color: '#0d6efd' }}>{policy.id}</td>
@@ -249,19 +259,7 @@ export default function PoliciesPage() {
                         }}
                       />
                     ) : (
-                      <code
-                        style={{
-                          display: 'block',
-                          maxWidth: '100%',
-                          whiteSpace: 'pre-wrap',
-                          overflowWrap: 'anywhere',
-                          wordBreak: 'break-word',
-                          background: '#1a1a1a',
-                          padding: '6px',
-                          borderRadius: '3px',
-                          color: '#b0b0b0',
-                        }}
-                      >
+                      <code style={{ background: '#1a1a1a', padding: '6px', borderRadius: '3px', color: '#b0b0b0' }}>
                         {policy.policy}
                       </code>
                     )}
@@ -274,7 +272,7 @@ export default function PoliciesPage() {
                       <>
                         <button
                           onClick={() => handleUpdate(policy.id)}
-                          disabled={loading || actionBusy}
+                          disabled={loading}
                           style={{
                             padding: '6px 12px',
                             marginRight: '6px',
@@ -282,7 +280,7 @@ export default function PoliciesPage() {
                             color: '#fff',
                             border: 'none',
                             borderRadius: '4px',
-                            cursor: loading || actionBusy ? 'not-allowed' : 'pointer',
+                            cursor: loading ? 'not-allowed' : 'pointer',
                             fontSize: '0.9rem',
                             fontWeight: 'bold',
                           }}
@@ -309,7 +307,7 @@ export default function PoliciesPage() {
                       <>
                         <button
                           onClick={() => startEdit(policy.id, policy.policy)}
-                          disabled={loading || actionBusy}
+                          disabled={loading}
                           style={{
                             padding: '6px 12px',
                             marginRight: '6px',
@@ -317,7 +315,7 @@ export default function PoliciesPage() {
                             color: '#000',
                             border: 'none',
                             borderRadius: '4px',
-                            cursor: loading || actionBusy ? 'not-allowed' : 'pointer',
+                            cursor: loading ? 'not-allowed' : 'pointer',
                             fontSize: '0.9rem',
                             fontWeight: 'bold',
                           }}
@@ -326,14 +324,14 @@ export default function PoliciesPage() {
                         </button>
                         <button
                           onClick={() => handleDelete(policy.id)}
-                          disabled={loading || actionBusy}
+                          disabled={loading}
                           style={{
                             padding: '6px 12px',
                             background: '#dc3545',
                             color: '#fff',
                             border: 'none',
                             borderRadius: '4px',
-                            cursor: loading || actionBusy ? 'not-allowed' : 'pointer',
+                            cursor: loading ? 'not-allowed' : 'pointer',
                             fontSize: '0.9rem',
                             fontWeight: 'bold',
                           }}
@@ -345,9 +343,8 @@ export default function PoliciesPage() {
                   </td>
                 </tr>
               ))}
-              </tbody>
-            </table>
-          </div>
+            </tbody>
+          </table>
         )}
       </div>
     </div>

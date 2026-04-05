@@ -3,6 +3,7 @@ package convs
 import (
 	"bytes"
 	"crypto/sha256"
+	"database/sql"
 	"io"
 	"log"
 	"testing"
@@ -12,7 +13,6 @@ import (
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/types"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
-	"github.com/dylan/modelhawk-analyzer/analyzer/mherrors"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 	"github.com/dylan/modelhawk-analyzer/analyzer/testutils"
 	"github.com/stretchr/testify/suite"
@@ -309,7 +309,7 @@ func (s *serviceTestSuite) TestGetFullConversation_ReturnsLatestChain() {
 func (s *serviceTestSuite) TestGetFullConversation_NotFound() {
 	conv, messages, err := s.service.GetFullConversation(s.T().Context(), 999999)
 	s.Require().Error(err)
-	s.ErrorIs(err, mherrors.ErrNotFound)
+	s.ErrorIs(err, sql.ErrNoRows)
 	s.Nil(conv)
 	s.Nil(messages)
 }
