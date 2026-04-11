@@ -18,3 +18,7 @@ webapp/frontend/dist/
 
 # binaries
 *-linux-amd64
+
+# Build files
+.go-tests-passed
+.frontend-built

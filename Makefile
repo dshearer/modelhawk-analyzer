@@ -1,7 +1,7 @@
 MIGRATIONS_DIR := db/migrations
 
 .PHONY: build
-build: server-binary cli-binary consumer-binary
+build: modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
 
 .PHONY: sqlboiler
 sqlboiler:
@@ -31,7 +31,7 @@ sqlboiler:
 	docker image rm modelhawk-sqlboiler
 
 .PHONY: deploy-analyzer
-deploy-analyzer: deploy-infra server-binary cli-binary consumer-binary
+deploy-analyzer: deploy-infra modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
 	cd deploy/ansible && ansible-playbook playbook.yml
 
 .PHONY: migrate-prod-db
@@ -48,7 +48,7 @@ deploy-infra:
 	terraform -chdir=deploy/terraform-homelab apply -auto-approve
 
 .PHONY: test
-test: frontend
+test:
 	go test -v ./...
 
 .PHONY: clean
@@ -59,18 +59,29 @@ clean:
 # Sub targets
 ##################
 
-.PHONY: frontend
-frontend:
+GO_FILES       := $(wildcard analyzer/*.go analyzer/**/*.go) go.mod go.sum $(shell find vendor -type f)
+FRONTEND_FILES := $(wildcard \
+	analyzer/webapp/frontend/package.json \
+	analyzer/webapp/frontend/package-lock.json \
+	analyzer/webapp/frontend/*.ts \
+	analyzer/webapp/frontend/*.js \
+	analyzer/webapp/frontend/*.html \
+	analyzer/webapp/frontend/src/**/* \
+	analyzer/webapp/frontend/public/*)
+
+.go-tests-passed: $(GO_FILES)
+	go test -v ./...
+	touch .go-tests-passed
+
+.frontend-built: $(FRONTEND_FILES)
 	cd analyzer/webapp/frontend && npm ci && npm run build
+	touch .frontend-built
 
-.PHONY: server-binary
-server-binary: frontend test
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-server-linux-amd64 analyzer/cmd/server/main.go
+modelhawk-server-linux-amd64: .go-tests-passed $(GO_FILES) .frontend-built
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "$@" analyzer/cmd/server/main.go
 
-.PHONY: cli-binary
-cli-binary: test
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-cli-linux-amd64 ./analyzer/cmd/cli
+modelhawk-cli-linux-amd64: .go-tests-passed $(GO_FILES)
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "$@" ./analyzer/cmd/cli
 
-.PHONY: consumer-binary
-consumer-binary: test
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-consumer-linux-amd64 ./analyzer/cmd/consumer/main.go
+modelhawk-consumer-linux-amd64: .go-tests-passed $(GO_FILES)
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "$@" ./analyzer/cmd/consumer/main.go
