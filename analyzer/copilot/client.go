@@ -17,6 +17,7 @@ type Client struct {
 	tokens       *TokenManager
 	httpClient   *http.Client
 	model        string
+	resolveOpts  ResolveOptions
 	resolveToken func(context.Context, ResolveOptions) (*StoredToken, error)
 }
 
@@ -41,6 +42,13 @@ func WithModel(model string) ClientOption {
 	}
 }
 
+// WithResolveOptions sets default token resolve options used for all chat requests.
+func WithResolveOptions(opts ResolveOptions) ClientOption {
+	return func(c *Client) {
+		c.resolveOpts = opts
+	}
+}
+
 // NewClient creates a chat client.
 func NewClient(db *sql.DB, opts ...ClientOption) *Client {
 	client := &Client{
@@ -59,7 +67,7 @@ func NewClient(db *sql.DB, opts ...ClientOption) *Client {
 }
 
 // Chat sends the full conversation to Copilot and returns one response payload.
-func (c *Client) Chat(ctx context.Context, resolveOpts ResolveOptions, conv *Conversation) (*ChatResponse, error) {
+func (c *Client) Chat(ctx context.Context, conv *Conversation) (*ChatResponse, error) {
 	if conv == nil || len(conv.Messages) == 0 {
 		return nil, fmt.Errorf("conversation is empty")
 	}
@@ -72,15 +80,16 @@ func (c *Client) Chat(ctx context.Context, resolveOpts ResolveOptions, conv *Con
 		resolve = c.tokens.Resolve
 	}
 
-	tok, err := resolve(ctx, resolveOpts)
+	tok, err := resolve(ctx, c.resolveOpts)
 	if err != nil {
 		return nil, err
 	}
 
 	reqBody := ChatRequest{
-		Model:    c.model,
-		Messages: conv.Messages,
-		Stream:   false,
+		Model:          c.model,
+		Messages:       conv.Messages,
+		ResponseFormat: conv.ResponseFormat,
+		Stream:         false,
 	}
 	body, err := json.Marshal(reqBody)
 	if err != nil {
@@ -138,11 +147,11 @@ func (c *Client) Chat(ctx context.Context, resolveOpts ResolveOptions, conv *Con
 }
 
 // SimpleChat is a one-shot helper for prompt -> first assistant message.
-func (c *Client) SimpleChat(ctx context.Context, resolveOpts ResolveOptions, prompt string) (string, error) {
+func (c *Client) SimpleChat(ctx context.Context, prompt string) (string, error) {
 	conv := NewConversation()
 	conv.AddUserMessage(prompt)
 
-	resp, err := c.Chat(ctx, resolveOpts, conv)
+	resp, err := c.Chat(ctx, conv)
 	if err != nil {
 		return "", err
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"os"
 
 	"github.com/dylan/modelhawk-analyzer/analyzer/copilot"
 	"github.com/spf13/cobra"
@@ -52,6 +53,9 @@ func copilotLoginCmd(openDB func(*cobra.Command) (*sql.DB, error)) *cobra.Comman
 func copilotChatCmd(openDB func(*cobra.Command) (*sql.DB, error)) *cobra.Command {
 	var prompt string
 	var model string
+	var outputSchemaFile string
+	var outputSchemaName string
+	var outputSchemaStrict bool
 
 	cmd := &cobra.Command{
 		Use:   "chat",
@@ -63,23 +67,45 @@ func copilotChatCmd(openDB func(*cobra.Command) (*sql.DB, error)) *cobra.Command
 			}
 			defer db.Close()
 
-			client := copilot.NewClient(db, copilot.WithModel(model))
-			answer, err := client.SimpleChat(cmd.Context(), copilot.ResolveOptions{
-				AllowDeviceFlow: true,
-				Stdin:           cmd.InOrStdin(),
-				Stdout:          cmd.OutOrStdout(),
-			}, prompt)
+			client := copilot.NewClient(
+				db,
+				copilot.WithModel(model),
+				copilot.WithResolveOptions(copilot.ResolveOptions{
+					AllowDeviceFlow: true,
+					Stdin:           cmd.InOrStdin(),
+					Stdout:          cmd.OutOrStdout(),
+				}),
+			)
+			conv := copilot.NewConversation()
+			conv.AddUserMessage(prompt)
+			if outputSchemaFile != "" {
+				schemaJSON, err := os.ReadFile(outputSchemaFile)
+				if err != nil {
+					return fmt.Errorf("read output schema file: %w", err)
+				}
+				if err := conv.SetOutputSchema(outputSchemaName, schemaJSON, outputSchemaStrict); err != nil {
+					return err
+				}
+			}
+
+			resp, err := client.Chat(cmd.Context(), conv)
 			if err != nil {
 				return err
 			}
+			if len(resp.Choices) == 0 {
+				return fmt.Errorf("chat response has no choices")
+			}
 
-			fmt.Fprintln(cmd.OutOrStdout(), answer)
+			fmt.Fprintln(cmd.OutOrStdout(), resp.Choices[0].Message.Content)
 			return nil
 		},
 	}
 
 	cmd.Flags().StringVar(&prompt, "prompt", "", "Prompt to send to Copilot")
 	cmd.Flags().StringVar(&model, "model", "gpt-4o", "Model id to request from Copilot")
+	cmd.Flags().StringVar(&outputSchemaFile, "output-schema-file", "", "Path to a JSON Schema file for structured output")
+	cmd.Flags().StringVar(&outputSchemaName, "output-schema-name", "response", "Schema name sent in response_format.json_schema.name")
+	cmd.Flags().BoolVar(&outputSchemaStrict, "output-schema-strict", true, "Set response_format.json_schema.strict=true")
 	if err := cmd.MarkFlagRequired("prompt"); err != nil {
 		panic(err)
 	}
