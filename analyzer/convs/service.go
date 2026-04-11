@@ -97,12 +97,25 @@ func (s *Service) storeMessage(ctx context.Context, app string, msg *pb.Message,
 	}
 
 	// store it
+	var parentMessageID null.Int64
+	if len(parentSha256) > 0 {
+		id, err := s.lookupMessageIDBySHA(ctx, parentSha256)
+		if err != nil {
+			return nil, fmt.Errorf("failed to lookup parent message id: %w", err)
+		}
+		if !id.Valid {
+			return nil, fmt.Errorf("parent message id not found")
+		}
+		parentMessageID = id
+	}
+
 	stored = &models.Message{
 		App:          app,
 		Sha256:       hash,
 		Content:      msgJSON,
 		SentAt:       msg.GetTimestamp().AsTime(),
 		ParentSha256: null.BytesFrom(parentSha256),
+		ParentID:     parentMessageID,
 	}
 	if err := stored.Insert(ctx, s.db, boil.Infer()); err != nil {
 		return nil, fmt.Errorf("failed to insert message: %w", err)
@@ -126,7 +139,7 @@ func (s *Service) List(ctx context.Context, page, perPage int) ([]ConversationLi
 	query := "SELECT c." + models.ConversationColumns.ID + ", m." + models.MessageColumns.SentAt +
 		" FROM " + models.TableNames.Conversations + " c" +
 		" LEFT JOIN " + models.TableNames.Messages + " m" +
-		" ON c." + models.ConversationColumns.LatestMessageSha256 + " = m." + models.MessageColumns.Sha256 +
+		" ON c." + models.ConversationColumns.LatestMessageID + " = m." + models.MessageColumns.ID +
 		" ORDER BY m." + models.MessageColumns.SentAt + " DESC" +
 		" LIMIT $1 OFFSET $2"
 
@@ -162,11 +175,17 @@ func (s *Service) List(ctx context.Context, page, perPage int) ([]ConversationLi
 func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.Message, resp *pb.Message) error {
 	// store messages
 	var parentSha256 []byte
+	var parentMessageID null.Int64
 	for _, msg := range context {
 		hash, err := s.storeMessage(ctx, app, msg, parentSha256)
 		if err != nil {
 			return err
 		}
+		id, err := s.lookupMessageIDBySHA(ctx, hash)
+		if err != nil {
+			return fmt.Errorf("failed to lookup message id: %w", err)
+		}
+		parentMessageID = id
 		parentSha256 = hash
 	}
 
@@ -176,11 +195,19 @@ func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.M
 		if err != nil {
 			return err
 		}
+		id, err := s.lookupMessageIDBySHA(ctx, hash)
+		if err != nil {
+			return fmt.Errorf("failed to lookup message id: %w", err)
+		}
+		parentMessageID = id
 		parentSha256 = hash
 	}
 
 	if parentSha256 == nil {
 		return nil
+	}
+	if !parentMessageID.Valid {
+		return fmt.Errorf("latest message id not found")
 	}
 
 	// update conversation
@@ -194,6 +221,7 @@ func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.M
 		conv = &models.Conversation{
 			App:                 app,
 			LatestMessageSha256: parentSha256,
+			LatestMessageID:     parentMessageID,
 		}
 		if err := conv.Insert(ctx, s.db, boil.Infer()); err != nil {
 			return fmt.Errorf("failed to insert conversation: %w", err)
@@ -201,6 +229,7 @@ func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.M
 	} else {
 		// update existing conversation
 		conv.LatestMessageSha256 = parentSha256
+		conv.LatestMessageID = parentMessageID
 		if _, err := conv.Update(ctx, s.db, boil.Infer()); err != nil {
 			return fmt.Errorf("failed to update conversation: %w", err)
 		}
@@ -218,15 +247,40 @@ func (s *Service) GetFullConversation(ctx context.Context, convID int) (*models.
 
 	// get messages
 	query := "WITH RECURSIVE tree AS (" +
-		" SELECT * FROM " + models.TableNames.Messages + " WHERE " + models.MessageColumns.Sha256 + " = $1" +
+		" SELECT * FROM " + models.TableNames.Messages + " WHERE " + models.MessageColumns.ID + " = $1" +
 		" UNION ALL" +
 		" SELECT m.* FROM " + models.TableNames.Messages + " m" +
-		" JOIN tree t ON m." + models.MessageColumns.Sha256 + " = t." + models.MessageColumns.ParentSha256 +
+		" JOIN tree t ON m." + models.MessageColumns.ID + " = t." + models.MessageColumns.ParentID +
 		") SELECT * FROM tree"
-	messages, err := models.Messages(qm.SQL(query, conv.LatestMessageSha256)).All(ctx, s.db)
+	messages, err := models.Messages(qm.SQL(query, conv.LatestMessageID.Int64)).All(ctx, s.db)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	return conv, messages, nil
+}
+
+func (s *Service) lookupMessageIDBySHA(ctx context.Context, sha []byte) (null.Int64, error) {
+	if len(sha) == 0 {
+		return null.Int64{}, nil
+	}
+
+	var id sql.NullInt64
+	err := s.db.QueryRowContext(
+		ctx,
+		"SELECT id FROM "+models.TableNames.Messages+" WHERE "+models.MessageColumns.Sha256+" = $1",
+		sha,
+	).Scan(&id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return null.Int64{}, nil
+		}
+		return null.Int64{}, err
+	}
+
+	if !id.Valid {
+		return null.Int64{}, nil
+	}
+
+	return null.Int64From(id.Int64), nil
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
@@ -106,22 +107,26 @@ func (s *dataTestSuite) seedViolations() {
 	conversation := &models.Conversation{
 		App:                 "conv-app",
 		LatestMessageSha256: message1.Sha256,
+		LatestMessageID:     null.Int64From(message1.ID),
 	}
 	s.Require().NoError(conversation.Insert(ctx, s.DB, boil.Whitelist(
 		models.ConversationColumns.App,
 		models.ConversationColumns.LatestMessageSha256,
+		models.ConversationColumns.LatestMessageID,
 	)))
 
 	messageViolationA := &models.MessageRuleViolation{
 		FrozenPolicyID: frozenA.ID,
 		RuleIndex:      1,
 		MessageSha256:  message1.Sha256,
+		MessageID:      null.Int64From(message1.ID),
 		Description:    "message violation a",
 	}
 	s.Require().NoError(messageViolationA.Insert(ctx, s.DB, boil.Whitelist(
 		models.MessageRuleViolationColumns.FrozenPolicyID,
 		models.MessageRuleViolationColumns.RuleIndex,
 		models.MessageRuleViolationColumns.MessageSha256,
+		models.MessageRuleViolationColumns.MessageID,
 		models.MessageRuleViolationColumns.Description,
 	)))
 
@@ -129,12 +134,14 @@ func (s *dataTestSuite) seedViolations() {
 		FrozenPolicyID: frozenB.ID,
 		RuleIndex:      2,
 		MessageSha256:  message2.Sha256,
+		MessageID:      null.Int64From(message2.ID),
 		Description:    "message violation b",
 	}
 	s.Require().NoError(messageViolationB.Insert(ctx, s.DB, boil.Whitelist(
 		models.MessageRuleViolationColumns.FrozenPolicyID,
 		models.MessageRuleViolationColumns.RuleIndex,
 		models.MessageRuleViolationColumns.MessageSha256,
+		models.MessageRuleViolationColumns.MessageID,
 		models.MessageRuleViolationColumns.Description,
 	)))
 

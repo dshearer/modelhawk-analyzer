@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
@@ -120,14 +121,17 @@ func (s *serviceTestSuite) makeFixtureRows() (*models.FrozenPolicy, *models.Mess
 		models.MessageColumns.SentAt,
 		models.MessageColumns.Content,
 	)))
+	s.Require().NotZero(message.ID, "expected DB-assigned message id in fixtures")
 
 	conversation := &models.Conversation{
 		App:                 "fixture-conv-app",
 		LatestMessageSha256: message.Sha256,
+		LatestMessageID:     null.Int64From(message.ID),
 	}
 	s.Require().NoError(conversation.Insert(ctx, s.DB, boil.Whitelist(
 		models.ConversationColumns.App,
 		models.ConversationColumns.LatestMessageSha256,
+		models.ConversationColumns.LatestMessageID,
 	)))
 
 	return frozen, message, conversation
@@ -144,15 +148,21 @@ func (s *serviceTestSuite) TestMessageRuleViolationCRUD() {
 	s.Equal(2, created.RuleIndex)
 	s.Equal(message.Sha256, created.MessageSha256)
 	s.Equal("message violation", created.Description)
+	s.True(created.MessageID.Valid, "expected dual-written message_id on create")
+	s.Equal(message.ID, created.MessageID.Int64, "expected message_id to match messages.id")
 
 	fetched, err := s.service.GetMessageRuleViolation(ctx, created.ID)
 	s.Require().NoError(err)
 	s.Equal(created.ID, fetched.ID)
+	s.True(fetched.MessageID.Valid, "expected persisted message_id")
+	s.Equal(message.ID, fetched.MessageID.Int64)
 
 	updated, err := s.service.UpdateMessageRuleViolation(ctx, created.ID, frozen.ID, 3, message.Sha256, "updated message violation")
 	s.Require().NoError(err)
 	s.Equal(3, updated.RuleIndex)
 	s.Equal("updated message violation", updated.Description)
+	s.True(updated.MessageID.Valid, "expected dual-written message_id on update")
+	s.Equal(message.ID, updated.MessageID.Int64)
 
 	err = s.service.DeleteMessageRuleViolation(ctx, created.ID)
 	s.Require().NoError(err)

@@ -4,12 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"github.com/aarondl/sqlboiler/v4/types"
@@ -319,7 +321,7 @@ FROM (
     mrv.created_at,
     mrv.updated_at
   FROM ` + models.TableNames.MessageRuleViolation + ` mrv
-	LEFT JOIN ` + models.TableNames.Messages + ` m ON m.sha256 = mrv.message_sha256
+	LEFT JOIN ` + models.TableNames.Messages + ` m ON m.id = mrv.message_id
   JOIN ` + models.TableNames.FrozenPolicy + ` fp ON fp.id = mrv.frozen_policy_id
 	` + listMessageWhere + `
 
@@ -489,17 +491,27 @@ func (s *Service) FreezePolicy(ctx context.Context, policyID int) (*models.Froze
 }
 
 func (s *Service) CreateMessageRuleViolation(ctx context.Context, frozenPolicyID, ruleIndex int, messageSha256 []byte, description string) (*models.MessageRuleViolation, error) {
+	messageID, err := s.lookupMessageIDBySHA(ctx, messageSha256)
+	if err != nil {
+		return nil, fmt.Errorf("lookup message id: %w", err)
+	}
+	if !messageID.Valid {
+		return nil, fmt.Errorf("message id not found")
+	}
+
 	v := &models.MessageRuleViolation{
 		FrozenPolicyID: frozenPolicyID,
 		RuleIndex:      ruleIndex,
 		MessageSha256:  messageSha256,
 		Description:    description,
+		MessageID:      null.Int64From(messageID.Int64),
 	}
 	if err := v.Insert(ctx, s.db, boil.Whitelist(
 		models.MessageRuleViolationColumns.FrozenPolicyID,
 		models.MessageRuleViolationColumns.RuleIndex,
 		models.MessageRuleViolationColumns.MessageSha256,
 		models.MessageRuleViolationColumns.Description,
+		models.MessageRuleViolationColumns.MessageID,
 	)); err != nil {
 		return nil, fmt.Errorf("insert message rule violation: %w", err)
 	}
@@ -521,22 +533,53 @@ func (s *Service) UpdateMessageRuleViolation(ctx context.Context, id, frozenPoli
 		return nil, fmt.Errorf("find message rule violation: %w", err)
 	}
 
+	messageID, err := s.lookupMessageIDBySHA(ctx, messageSha256)
+	if err != nil {
+		return nil, fmt.Errorf("lookup message id: %w", err)
+	}
+	if !messageID.Valid {
+		return nil, fmt.Errorf("message id not found")
+	}
+
 	v.FrozenPolicyID = frozenPolicyID
 	v.RuleIndex = ruleIndex
 	v.MessageSha256 = messageSha256
 	v.Description = description
+	v.MessageID = null.Int64From(messageID.Int64)
 	v.UpdatedAt = time.Now()
 	if _, err := v.Update(ctx, s.db, boil.Whitelist(
 		models.MessageRuleViolationColumns.FrozenPolicyID,
 		models.MessageRuleViolationColumns.RuleIndex,
 		models.MessageRuleViolationColumns.MessageSha256,
 		models.MessageRuleViolationColumns.Description,
+		models.MessageRuleViolationColumns.MessageID,
 		models.MessageRuleViolationColumns.UpdatedAt,
 	)); err != nil {
 		return nil, fmt.Errorf("update message rule violation: %w", err)
 	}
 
 	return v, nil
+}
+
+func (s *Service) lookupMessageIDBySHA(ctx context.Context, messageSHA []byte) (sql.NullInt64, error) {
+	if len(messageSHA) == 0 {
+		return sql.NullInt64{}, nil
+	}
+
+	var id sql.NullInt64
+	err := s.db.QueryRowContext(
+		ctx,
+		"SELECT id FROM "+models.TableNames.Messages+" WHERE "+models.MessageColumns.Sha256+" = $1",
+		messageSHA,
+	).Scan(&id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return sql.NullInt64{}, nil
+		}
+		return sql.NullInt64{}, err
+	}
+
+	return id, nil
 }
 
 func (s *Service) DeleteMessageRuleViolation(ctx context.Context, id int) error {

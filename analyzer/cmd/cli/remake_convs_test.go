@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
@@ -133,12 +134,6 @@ func (s *remakeConvsTestSuite) TestRemakeConvs() {
 	s.Require().NoError(s.respSvc.InsertResponse(s.T().Context(), app, context, response, time.Now()), "failed to insert response")
 
 	// add some junk to conversations/messages that should get cleared
-	conv := &models.Conversation{
-		App:                 appName,
-		LatestMessageSha256: []byte("junk"),
-	}
-	s.Require().NoError(conv.Insert(s.T().Context(), s.DB, boil.Infer()), "failed to insert junk conversation")
-
 	msg := &models.Message{
 		App:     appName,
 		Sha256:  []byte("junk"),
@@ -146,6 +141,13 @@ func (s *remakeConvsTestSuite) TestRemakeConvs() {
 		SentAt:  time.Now(),
 	}
 	s.Require().NoError(msg.Insert(s.T().Context(), s.DB, boil.Infer()), "failed to insert junk message")
+
+	conv := &models.Conversation{
+		App:                 appName,
+		LatestMessageSha256: msg.Sha256,
+		LatestMessageID:     null.Int64From(msg.ID),
+	}
+	s.Require().NoError(conv.Insert(s.T().Context(), s.DB, boil.Infer()), "failed to insert junk conversation")
 
 	/*
 		Run

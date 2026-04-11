@@ -70,9 +70,11 @@ func (s *serviceTestSuite) TestStoreMessage() {
 
 	dbMsg, err := models.Messages(models.MessageWhere.Sha256.EQ(firstHash)).One(s.T().Context(), s.DB)
 	s.Require().NoError(err, "failed to fetch stored message")
+	s.Require().NotZero(dbMsg.ID, "expected DB-assigned message id")
 	s.Require().Equal(appName, dbMsg.App)
 	s.Require().True(dbMsg.SentAt.UTC().Equal(msgTime), "expected sent_at %v, got %v", msgTime, dbMsg.SentAt.UTC())
 	s.Require().False(dbMsg.ParentSha256.Valid, "expected no parent hash for first message")
+	s.Require().False(dbMsg.ParentID.Valid, "expected no parent id for first message")
 
 	var unmarshalled pb.Message
 	s.Require().NoError(protojson.Unmarshal([]byte(dbMsg.Content.String()), &unmarshalled), "failed to unmarshal stored message content")
@@ -116,9 +118,12 @@ func (s *serviceTestSuite) TestStoreMessage() {
 
 	dbNextMsg, err := models.Messages(models.MessageWhere.Sha256.EQ(secondHash)).One(s.T().Context(), s.DB)
 	s.Require().NoError(err, "failed to fetch stored message")
+	s.Require().NotZero(dbNextMsg.ID, "expected DB-assigned message id")
 	s.Require().Equal(appName, dbNextMsg.App)
 	s.Require().True(dbNextMsg.SentAt.UTC().Equal(nextMsg.GetTimestamp().AsTime()), "expected sent_at %v, got %v", nextMsg.GetTimestamp().AsTime(), dbNextMsg.SentAt.UTC())
 	s.Require().Equal(firstHash, dbNextMsg.ParentSha256.Bytes, "expected parent hash %x, got %x", firstHash, dbNextMsg.ParentSha256.Bytes)
+	s.Require().True(dbNextMsg.ParentID.Valid, "expected dual-written parent_id")
+	s.Require().Equal(dbMsg.ID, dbNextMsg.ParentID.Int64, "expected parent_id to match first message id")
 
 	s.Require().NoError(protojson.Unmarshal([]byte(dbNextMsg.Content.String()), &unmarshalled), "failed to unmarshal stored message content")
 	s.Require().Equal(nextMsg, &unmarshalled)
@@ -160,12 +165,14 @@ func (s *serviceTestSuite) TestStoreMessages() {
 	s.Equal(3, messageCount, "expected 3 messages after initial storeMessages call")
 
 	type storedMessage struct {
-		sha256 []byte
-		parent []byte
+		id       int64
+		sha256   []byte
+		parent   []byte
+		parentID sql.NullInt64
 	}
 	rows, err := s.DB.QueryContext(
 		ctx,
-		`SELECT sha256, parent_sha256 FROM messages WHERE app = $1 ORDER BY sent_at ASC`,
+		`SELECT id, sha256, parent_sha256, parent_id FROM messages WHERE app = $1 ORDER BY sent_at ASC`,
 		appName,
 	)
 	s.Require().NoError(err, "failed querying stored message chain")
@@ -174,7 +181,7 @@ func (s *serviceTestSuite) TestStoreMessages() {
 	var chain []storedMessage
 	for rows.Next() {
 		var m storedMessage
-		err := rows.Scan(&m.sha256, &m.parent)
+		err := rows.Scan(&m.id, &m.sha256, &m.parent, &m.parentID)
 		s.Require().NoError(err, "failed scanning stored message chain row")
 		chain = append(chain, m)
 	}
@@ -182,18 +189,26 @@ func (s *serviceTestSuite) TestStoreMessages() {
 	s.Require().Len(chain, 3, "expected 3 chained messages")
 	// Parent links should form msg1 -> msg2 -> msg3.
 	s.Nil(chain[0].parent, "expected first message to have no parent")
+	s.False(chain[0].parentID.Valid, "expected first message to have no parent id")
 	s.True(bytes.Equal(chain[1].parent, chain[0].sha256), "expected second message parent to match first hash")
+	s.True(chain[1].parentID.Valid, "expected second message parent_id to be populated")
+	s.Equal(chain[0].id, chain[1].parentID.Int64, "expected second message parent_id to match first message id")
 	s.True(bytes.Equal(chain[2].parent, chain[1].sha256), "expected third message parent to match second hash")
+	s.True(chain[2].parentID.Valid, "expected third message parent_id to be populated")
+	s.Equal(chain[1].id, chain[2].parentID.Int64, "expected third message parent_id to match second message id")
 
 	var latestAfterCreate []byte
+	var latestIDAfterCreate sql.NullInt64
 	err = s.DB.QueryRowContext(
 		ctx,
-		`SELECT latest_message_sha256 FROM conversations WHERE app = $1`,
+		`SELECT latest_message_sha256, latest_message_id FROM conversations WHERE app = $1`,
 		appName,
-	).Scan(&latestAfterCreate)
+	).Scan(&latestAfterCreate, &latestIDAfterCreate)
 	s.Require().NoError(err, "failed reading conversation after creation")
 	// The latest pointer should track the most recent message (the response).
 	s.True(bytes.Equal(latestAfterCreate, chain[2].sha256), "expected conversation latest hash to be the response message hash")
+	s.True(latestIDAfterCreate.Valid, "expected conversation latest_message_id to be populated")
+	s.Equal(chain[2].id, latestIDAfterCreate.Int64, "expected latest_message_id to match response message id")
 
 	msg4 := &pb.Message{
 		Msg:       &pb.Message_Assistant{Assistant: &pb.AssistantMessage{}},
@@ -214,23 +229,27 @@ func (s *serviceTestSuite) TestStoreMessages() {
 	s.Equal(4, messageCount, "expected only one new message after second storeMessages call")
 
 	var latestAfterUpdate []byte
+	var latestIDAfterUpdate sql.NullInt64
 	err = s.DB.QueryRowContext(
 		ctx,
-		`SELECT latest_message_sha256 FROM conversations WHERE app = $1`,
+		`SELECT latest_message_sha256, latest_message_id FROM conversations WHERE app = $1`,
 		appName,
-	).Scan(&latestAfterUpdate)
+	).Scan(&latestAfterUpdate, &latestIDAfterUpdate)
 	s.Require().NoError(err, "failed reading conversation after update")
 
 	var msg4Hash []byte
+	var msg4ID int64
 	err = s.DB.QueryRowContext(
 		ctx,
-		`SELECT sha256 FROM messages WHERE app = $1 AND sent_at = $2`,
+		`SELECT sha256, id FROM messages WHERE app = $1 AND sent_at = $2`,
 		appName,
 		msg4.GetTimestamp().AsTime(),
-	).Scan(&msg4Hash)
+	).Scan(&msg4Hash, &msg4ID)
 	s.Require().NoError(err, "failed reading newest response hash")
 	// Conversation latest hash should now point at msg4.
 	s.True(bytes.Equal(latestAfterUpdate, msg4Hash), "expected conversation latest hash to be updated to the newest response")
+	s.True(latestIDAfterUpdate.Valid, "expected latest_message_id after update")
+	s.Equal(msg4ID, latestIDAfterUpdate.Int64, "expected latest_message_id to track newest response")
 
 	var convCount int
 	err = s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM conversations WHERE app = $1`, appName).Scan(&convCount)
@@ -262,6 +281,7 @@ func (s *serviceTestSuite) TestGetFullConversation_ReturnsLatestChain() {
 		SentAt:       now.Add(1 * time.Second),
 		Content:      types.JSON([]byte(`{"role":"assistant","content":"mid"}`)),
 		ParentSha256: null.BytesFrom(rootHash),
+		ParentID:     null.Int64From(root.ID),
 	}
 	s.Require().NoError(mid.Insert(ctx, s.DB, boil.Infer()))
 
@@ -271,6 +291,7 @@ func (s *serviceTestSuite) TestGetFullConversation_ReturnsLatestChain() {
 		SentAt:       now.Add(2 * time.Second),
 		Content:      types.JSON([]byte(`{"role":"user","content":"leaf"}`)),
 		ParentSha256: null.BytesFrom(midHash),
+		ParentID:     null.Int64From(mid.ID),
 	}
 	s.Require().NoError(leaf.Insert(ctx, s.DB, boil.Infer()))
 
@@ -281,12 +302,14 @@ func (s *serviceTestSuite) TestGetFullConversation_ReturnsLatestChain() {
 		SentAt:       now.Add(3 * time.Second),
 		Content:      types.JSON([]byte(`{"role":"assistant","content":"side"}`)),
 		ParentSha256: null.BytesFrom(midHash),
+		ParentID:     null.Int64From(mid.ID),
 	}
 	s.Require().NoError(side.Insert(ctx, s.DB, boil.Infer()))
 
 	conv := &models.Conversation{
 		App:                 "webapp-test",
 		LatestMessageSha256: leafHash,
+		LatestMessageID:     null.Int64From(leaf.ID),
 	}
 	s.Require().NoError(conv.Insert(ctx, s.DB, boil.Infer()))
 

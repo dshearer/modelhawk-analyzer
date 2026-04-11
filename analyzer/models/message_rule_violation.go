@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/queries"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
@@ -23,13 +24,14 @@ import (
 
 // MessageRuleViolation is an object representing the database table.
 type MessageRuleViolation struct {
-	ID             int       `boil:"id" json:"id" toml:"id" yaml:"id"`
-	FrozenPolicyID int       `boil:"frozen_policy_id" json:"frozen_policy_id" toml:"frozen_policy_id" yaml:"frozen_policy_id"`
-	RuleIndex      int       `boil:"rule_index" json:"rule_index" toml:"rule_index" yaml:"rule_index"`
-	MessageSha256  []byte    `boil:"message_sha256" json:"message_sha256" toml:"message_sha256" yaml:"message_sha256"`
-	Description    string    `boil:"description" json:"description" toml:"description" yaml:"description"`
-	CreatedAt      time.Time `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
-	UpdatedAt      time.Time `boil:"updated_at" json:"updated_at" toml:"updated_at" yaml:"updated_at"`
+	ID             int        `boil:"id" json:"id" toml:"id" yaml:"id"`
+	FrozenPolicyID int        `boil:"frozen_policy_id" json:"frozen_policy_id" toml:"frozen_policy_id" yaml:"frozen_policy_id"`
+	RuleIndex      int        `boil:"rule_index" json:"rule_index" toml:"rule_index" yaml:"rule_index"`
+	MessageSha256  []byte     `boil:"message_sha256" json:"message_sha256" toml:"message_sha256" yaml:"message_sha256"`
+	Description    string     `boil:"description" json:"description" toml:"description" yaml:"description"`
+	CreatedAt      time.Time  `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
+	UpdatedAt      time.Time  `boil:"updated_at" json:"updated_at" toml:"updated_at" yaml:"updated_at"`
+	MessageID      null.Int64 `boil:"message_id" json:"message_id,omitempty" toml:"message_id" yaml:"message_id,omitempty"`
 
 	R *messageRuleViolationR `boil:"-" json:"-" toml:"-" yaml:"-"`
 	L messageRuleViolationL  `boil:"-" json:"-" toml:"-" yaml:"-"`
@@ -43,6 +45,7 @@ var MessageRuleViolationColumns = struct {
 	Description    string
 	CreatedAt      string
 	UpdatedAt      string
+	MessageID      string
 }{
 	ID:             "id",
 	FrozenPolicyID: "frozen_policy_id",
@@ -51,6 +54,7 @@ var MessageRuleViolationColumns = struct {
 	Description:    "description",
 	CreatedAt:      "created_at",
 	UpdatedAt:      "updated_at",
+	MessageID:      "message_id",
 }
 
 var MessageRuleViolationTableColumns = struct {
@@ -61,6 +65,7 @@ var MessageRuleViolationTableColumns = struct {
 	Description    string
 	CreatedAt      string
 	UpdatedAt      string
+	MessageID      string
 }{
 	ID:             "message_rule_violation.id",
 	FrozenPolicyID: "message_rule_violation.frozen_policy_id",
@@ -69,6 +74,7 @@ var MessageRuleViolationTableColumns = struct {
 	Description:    "message_rule_violation.description",
 	CreatedAt:      "message_rule_violation.created_at",
 	UpdatedAt:      "message_rule_violation.updated_at",
+	MessageID:      "message_rule_violation.message_id",
 }
 
 // Generated where
@@ -81,6 +87,7 @@ var MessageRuleViolationWhere = struct {
 	Description    whereHelperstring
 	CreatedAt      whereHelpertime_Time
 	UpdatedAt      whereHelpertime_Time
+	MessageID      whereHelpernull_Int64
 }{
 	ID:             whereHelperint{field: "\"message_rule_violation\".\"id\""},
 	FrozenPolicyID: whereHelperint{field: "\"message_rule_violation\".\"frozen_policy_id\""},
@@ -89,19 +96,23 @@ var MessageRuleViolationWhere = struct {
 	Description:    whereHelperstring{field: "\"message_rule_violation\".\"description\""},
 	CreatedAt:      whereHelpertime_Time{field: "\"message_rule_violation\".\"created_at\""},
 	UpdatedAt:      whereHelpertime_Time{field: "\"message_rule_violation\".\"updated_at\""},
+	MessageID:      whereHelpernull_Int64{field: "\"message_rule_violation\".\"message_id\""},
 }
 
 // MessageRuleViolationRels is where relationship names are stored.
 var MessageRuleViolationRels = struct {
+	Message              string
 	FrozenPolicy         string
 	MessageSha256Message string
 }{
+	Message:              "Message",
 	FrozenPolicy:         "FrozenPolicy",
 	MessageSha256Message: "MessageSha256Message",
 }
 
 // messageRuleViolationR is where relationships are stored.
 type messageRuleViolationR struct {
+	Message              *Message      `boil:"Message" json:"Message" toml:"Message" yaml:"Message"`
 	FrozenPolicy         *FrozenPolicy `boil:"FrozenPolicy" json:"FrozenPolicy" toml:"FrozenPolicy" yaml:"FrozenPolicy"`
 	MessageSha256Message *Message      `boil:"MessageSha256Message" json:"MessageSha256Message" toml:"MessageSha256Message" yaml:"MessageSha256Message"`
 }
@@ -109,6 +120,22 @@ type messageRuleViolationR struct {
 // NewStruct creates a new relationship struct
 func (*messageRuleViolationR) NewStruct() *messageRuleViolationR {
 	return &messageRuleViolationR{}
+}
+
+func (o *MessageRuleViolation) GetMessage() *Message {
+	if o == nil {
+		return nil
+	}
+
+	return o.R.GetMessage()
+}
+
+func (r *messageRuleViolationR) GetMessage() *Message {
+	if r == nil {
+		return nil
+	}
+
+	return r.Message
 }
 
 func (o *MessageRuleViolation) GetFrozenPolicy() *FrozenPolicy {
@@ -147,9 +174,9 @@ func (r *messageRuleViolationR) GetMessageSha256Message() *Message {
 type messageRuleViolationL struct{}
 
 var (
-	messageRuleViolationAllColumns            = []string{"id", "frozen_policy_id", "rule_index", "message_sha256", "description", "created_at", "updated_at"}
+	messageRuleViolationAllColumns            = []string{"id", "frozen_policy_id", "rule_index", "message_sha256", "description", "created_at", "updated_at", "message_id"}
 	messageRuleViolationColumnsWithoutDefault = []string{"frozen_policy_id", "rule_index", "message_sha256", "description"}
-	messageRuleViolationColumnsWithDefault    = []string{"id", "created_at", "updated_at"}
+	messageRuleViolationColumnsWithDefault    = []string{"id", "created_at", "updated_at", "message_id"}
 	messageRuleViolationPrimaryKeyColumns     = []string{"id"}
 	messageRuleViolationGeneratedColumns      = []string{}
 )
@@ -559,6 +586,17 @@ func (q messageRuleViolationQuery) Exists(ctx context.Context, exec boil.Context
 	return count > 0, nil
 }
 
+// Message pointed to by the foreign key.
+func (o *MessageRuleViolation) Message(mods ...qm.QueryMod) messageQuery {
+	queryMods := []qm.QueryMod{
+		qm.Where("\"id\" = ?", o.MessageID),
+	}
+
+	queryMods = append(queryMods, mods...)
+
+	return Messages(queryMods...)
+}
+
 // FrozenPolicy pointed to by the foreign key.
 func (o *MessageRuleViolation) FrozenPolicy(mods ...qm.QueryMod) frozenPolicyQuery {
 	queryMods := []qm.QueryMod{
@@ -579,6 +617,130 @@ func (o *MessageRuleViolation) MessageSha256Message(mods ...qm.QueryMod) message
 	queryMods = append(queryMods, mods...)
 
 	return Messages(queryMods...)
+}
+
+// LoadMessage allows an eager lookup of values, cached into the
+// loaded structs of the objects. This is for an N-1 relationship.
+func (messageRuleViolationL) LoadMessage(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessageRuleViolation interface{}, mods queries.Applicator) error {
+	var slice []*MessageRuleViolation
+	var object *MessageRuleViolation
+
+	if singular {
+		var ok bool
+		object, ok = maybeMessageRuleViolation.(*MessageRuleViolation)
+		if !ok {
+			object = new(MessageRuleViolation)
+			ok = queries.SetFromEmbeddedStruct(&object, &maybeMessageRuleViolation)
+			if !ok {
+				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", object, maybeMessageRuleViolation))
+			}
+		}
+	} else {
+		s, ok := maybeMessageRuleViolation.(*[]*MessageRuleViolation)
+		if ok {
+			slice = *s
+		} else {
+			ok = queries.SetFromEmbeddedStruct(&slice, maybeMessageRuleViolation)
+			if !ok {
+				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", slice, maybeMessageRuleViolation))
+			}
+		}
+	}
+
+	args := make(map[interface{}]struct{})
+	if singular {
+		if object.R == nil {
+			object.R = &messageRuleViolationR{}
+		}
+		if !queries.IsNil(object.MessageID) {
+			args[object.MessageID] = struct{}{}
+		}
+
+	} else {
+		for _, obj := range slice {
+			if obj.R == nil {
+				obj.R = &messageRuleViolationR{}
+			}
+
+			if !queries.IsNil(obj.MessageID) {
+				args[obj.MessageID] = struct{}{}
+			}
+
+		}
+	}
+
+	if len(args) == 0 {
+		return nil
+	}
+
+	argsSlice := make([]interface{}, len(args))
+	i := 0
+	for arg := range args {
+		argsSlice[i] = arg
+		i++
+	}
+
+	query := NewQuery(
+		qm.From(`messages`),
+		qm.WhereIn(`messages.id in ?`, argsSlice...),
+	)
+	if mods != nil {
+		mods.Apply(query)
+	}
+
+	results, err := query.QueryContext(ctx, e)
+	if err != nil {
+		return errors.Wrap(err, "failed to eager load Message")
+	}
+
+	var resultSlice []*Message
+	if err = queries.Bind(results, &resultSlice); err != nil {
+		return errors.Wrap(err, "failed to bind eager loaded slice Message")
+	}
+
+	if err = results.Close(); err != nil {
+		return errors.Wrap(err, "failed to close results of eager load for messages")
+	}
+	if err = results.Err(); err != nil {
+		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for messages")
+	}
+
+	if len(messageAfterSelectHooks) != 0 {
+		for _, obj := range resultSlice {
+			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
+				return err
+			}
+		}
+	}
+
+	if len(resultSlice) == 0 {
+		return nil
+	}
+
+	if singular {
+		foreign := resultSlice[0]
+		object.R.Message = foreign
+		if foreign.R == nil {
+			foreign.R = &messageR{}
+		}
+		foreign.R.MessageRuleViolations = append(foreign.R.MessageRuleViolations, object)
+		return nil
+	}
+
+	for _, local := range slice {
+		for _, foreign := range resultSlice {
+			if queries.Equal(local.MessageID, foreign.ID) {
+				local.R.Message = foreign
+				if foreign.R == nil {
+					foreign.R = &messageR{}
+				}
+				foreign.R.MessageRuleViolations = append(foreign.R.MessageRuleViolations, local)
+				break
+			}
+		}
+	}
+
+	return nil
 }
 
 // LoadFrozenPolicy allows an eager lookup of values, cached into the
@@ -822,6 +984,142 @@ func (messageRuleViolationL) LoadMessageSha256Message(ctx context.Context, e boi
 		}
 	}
 
+	return nil
+}
+
+// SetMessageG of the messageRuleViolation to the related item.
+// Sets o.R.Message to related.
+// Adds o to related.R.MessageRuleViolations.
+// Uses the global database handle.
+func (o *MessageRuleViolation) SetMessageG(ctx context.Context, insert bool, related *Message) error {
+	return o.SetMessage(ctx, boil.GetContextDB(), insert, related)
+}
+
+// SetMessageP of the messageRuleViolation to the related item.
+// Sets o.R.Message to related.
+// Adds o to related.R.MessageRuleViolations.
+// Panics on error.
+func (o *MessageRuleViolation) SetMessageP(ctx context.Context, exec boil.ContextExecutor, insert bool, related *Message) {
+	if err := o.SetMessage(ctx, exec, insert, related); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// SetMessageGP of the messageRuleViolation to the related item.
+// Sets o.R.Message to related.
+// Adds o to related.R.MessageRuleViolations.
+// Uses the global database handle and panics on error.
+func (o *MessageRuleViolation) SetMessageGP(ctx context.Context, insert bool, related *Message) {
+	if err := o.SetMessage(ctx, boil.GetContextDB(), insert, related); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// SetMessage of the messageRuleViolation to the related item.
+// Sets o.R.Message to related.
+// Adds o to related.R.MessageRuleViolations.
+func (o *MessageRuleViolation) SetMessage(ctx context.Context, exec boil.ContextExecutor, insert bool, related *Message) error {
+	var err error
+	if insert {
+		if err = related.Insert(ctx, exec, boil.Infer()); err != nil {
+			return errors.Wrap(err, "failed to insert into foreign table")
+		}
+	}
+
+	updateQuery := fmt.Sprintf(
+		"UPDATE \"message_rule_violation\" SET %s WHERE %s",
+		strmangle.SetParamNames("\"", "\"", 1, []string{"message_id"}),
+		strmangle.WhereClause("\"", "\"", 2, messageRuleViolationPrimaryKeyColumns),
+	)
+	values := []interface{}{related.ID, o.ID}
+
+	if boil.IsDebug(ctx) {
+		writer := boil.DebugWriterFrom(ctx)
+		fmt.Fprintln(writer, updateQuery)
+		fmt.Fprintln(writer, values)
+	}
+	if _, err = exec.ExecContext(ctx, updateQuery, values...); err != nil {
+		return errors.Wrap(err, "failed to update local table")
+	}
+
+	queries.Assign(&o.MessageID, related.ID)
+	if o.R == nil {
+		o.R = &messageRuleViolationR{
+			Message: related,
+		}
+	} else {
+		o.R.Message = related
+	}
+
+	if related.R == nil {
+		related.R = &messageR{
+			MessageRuleViolations: MessageRuleViolationSlice{o},
+		}
+	} else {
+		related.R.MessageRuleViolations = append(related.R.MessageRuleViolations, o)
+	}
+
+	return nil
+}
+
+// RemoveMessageG relationship.
+// Sets o.R.Message to nil.
+// Removes o from all passed in related items' relationships struct.
+// Uses the global database handle.
+func (o *MessageRuleViolation) RemoveMessageG(ctx context.Context, related *Message) error {
+	return o.RemoveMessage(ctx, boil.GetContextDB(), related)
+}
+
+// RemoveMessageP relationship.
+// Sets o.R.Message to nil.
+// Removes o from all passed in related items' relationships struct.
+// Panics on error.
+func (o *MessageRuleViolation) RemoveMessageP(ctx context.Context, exec boil.ContextExecutor, related *Message) {
+	if err := o.RemoveMessage(ctx, exec, related); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// RemoveMessageGP relationship.
+// Sets o.R.Message to nil.
+// Removes o from all passed in related items' relationships struct.
+// Uses the global database handle and panics on error.
+func (o *MessageRuleViolation) RemoveMessageGP(ctx context.Context, related *Message) {
+	if err := o.RemoveMessage(ctx, boil.GetContextDB(), related); err != nil {
+		panic(boil.WrapErr(err))
+	}
+}
+
+// RemoveMessage relationship.
+// Sets o.R.Message to nil.
+// Removes o from all passed in related items' relationships struct.
+func (o *MessageRuleViolation) RemoveMessage(ctx context.Context, exec boil.ContextExecutor, related *Message) error {
+	var err error
+
+	queries.SetScanner(&o.MessageID, nil)
+	if _, err = o.Update(ctx, exec, boil.Whitelist("message_id")); err != nil {
+		return errors.Wrap(err, "failed to update local table")
+	}
+
+	if o.R != nil {
+		o.R.Message = nil
+	}
+	if related == nil || related.R == nil {
+		return nil
+	}
+
+	for i, ri := range related.R.MessageRuleViolations {
+		if queries.Equal(o.MessageID, ri.MessageID) {
+			continue
+		}
+
+		ln := len(related.R.MessageRuleViolations)
+		if ln > 1 && i < ln-1 {
+			related.R.MessageRuleViolations[i] = related.R.MessageRuleViolations[ln-1]
+		}
+		related.R.MessageRuleViolations = related.R.MessageRuleViolations[:ln-1]
+		break
+	}
 	return nil
 }
 
