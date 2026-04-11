@@ -64,6 +64,14 @@ make migrate-prod-db VERSION=3
 
 This uses Ansible and `migrate goto`, so it can move the schema forward or backward to the requested version.
 
+After app schema migrations run, the same migration task now also runs River schema migrations using:
+
+```bash
+modelhawk-cli db migrate-river
+```
+
+This keeps River's job tables and indexes up to date during both full deploys and targeted DB migration runs.
+
 ## Verification
 
 Check server is running:

@@ -2,7 +2,7 @@ module github.com/dylan/modelhawk-analyzer
 
 go 1.26.0
 
-require github.com/lib/pq v1.10.9
+require github.com/lib/pq v1.12.3
 
 require (
 	github.com/BurntSushi/toml v1.6.0
@@ -12,8 +12,10 @@ require (
 	github.com/dshearer/modelhawk/gen/go v0.6.0
 	github.com/friendsofgo/errors v0.9.2
 	github.com/gowebpki/jcs v1.0.1
+	github.com/riverqueue/river v0.34.0
+	github.com/riverqueue/river/riverdriver/riverdatabasesql v0.34.0
 	github.com/spf13/cobra v1.10.2
-	github.com/stretchr/testify v1.10.0
+	github.com/stretchr/testify v1.11.1
 	google.golang.org/grpc v1.79.3
 	google.golang.org/protobuf v1.36.11
 )
@@ -26,6 +28,9 @@ require (
 	github.com/gofrs/uuid v4.2.0+incompatible // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
+	github.com/riverqueue/river/riverdriver v0.34.0 // indirect
+	github.com/riverqueue/river/rivershared v0.34.0 // indirect
+	github.com/riverqueue/river/rivertype v0.34.0 // indirect
 	github.com/spf13/cast v1.5.0 // indirect
 	github.com/spf13/pflag v1.0.9 // indirect
 	golang.org/x/net v0.52.0 // indirect
