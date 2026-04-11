@@ -48,6 +48,22 @@ make deploy-analyzer
 make deploy-infra
 ```
 
+## Targeted DB Migration
+
+Move the prod schema to an exact migration version without redeploying the app:
+
+```bash
+./script/migrate-prod-db 3
+```
+
+Equivalent Make target:
+
+```bash
+make migrate-prod-db VERSION=3
+```
+
+This uses Ansible and `migrate goto`, so it can move the schema forward or backward to the requested version.
+
 ## Verification
 
 Check server is running:
@@ -69,14 +85,6 @@ http://modelhawk-analyzer.home
 Check API:
 ```bash
 curl -s http://modelhawk-analyzer.home/api/stats | jq
-```
-
-## Database Migrations
-
-Apply migrations before deploying schema-dependent code:
-
-```bash
-make migrate-up DB_URL="postgres://user:pass@host:5432/modelhawk?sslmode=disable"
 ```
 
 ## Development

@@ -23,87 +23,87 @@ import (
 
 // MessageRuleViolation is an object representing the database table.
 type MessageRuleViolation struct {
-	ID            int       `boil:"id" json:"id" toml:"id" yaml:"id"`
-	EvaluationID  int       `boil:"evaluation_id" json:"evaluation_id" toml:"evaluation_id" yaml:"evaluation_id"`
-	RuleIndex     int       `boil:"rule_index" json:"rule_index" toml:"rule_index" yaml:"rule_index"`
-	MessageSha256 []byte    `boil:"message_sha256" json:"message_sha256" toml:"message_sha256" yaml:"message_sha256"`
-	Description   string    `boil:"description" json:"description" toml:"description" yaml:"description"`
-	CreatedAt     time.Time `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
-	UpdatedAt     time.Time `boil:"updated_at" json:"updated_at" toml:"updated_at" yaml:"updated_at"`
+	ID             int       `boil:"id" json:"id" toml:"id" yaml:"id"`
+	FrozenPolicyID int       `boil:"frozen_policy_id" json:"frozen_policy_id" toml:"frozen_policy_id" yaml:"frozen_policy_id"`
+	RuleIndex      int       `boil:"rule_index" json:"rule_index" toml:"rule_index" yaml:"rule_index"`
+	MessageSha256  []byte    `boil:"message_sha256" json:"message_sha256" toml:"message_sha256" yaml:"message_sha256"`
+	Description    string    `boil:"description" json:"description" toml:"description" yaml:"description"`
+	CreatedAt      time.Time `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
+	UpdatedAt      time.Time `boil:"updated_at" json:"updated_at" toml:"updated_at" yaml:"updated_at"`
 
 	R *messageRuleViolationR `boil:"-" json:"-" toml:"-" yaml:"-"`
 	L messageRuleViolationL  `boil:"-" json:"-" toml:"-" yaml:"-"`
 }
 
 var MessageRuleViolationColumns = struct {
-	ID            string
-	EvaluationID  string
-	RuleIndex     string
-	MessageSha256 string
-	Description   string
-	CreatedAt     string
-	UpdatedAt     string
+	ID             string
+	FrozenPolicyID string
+	RuleIndex      string
+	MessageSha256  string
+	Description    string
+	CreatedAt      string
+	UpdatedAt      string
 }{
-	ID:            "id",
-	EvaluationID:  "evaluation_id",
-	RuleIndex:     "rule_index",
-	MessageSha256: "message_sha256",
-	Description:   "description",
-	CreatedAt:     "created_at",
-	UpdatedAt:     "updated_at",
+	ID:             "id",
+	FrozenPolicyID: "frozen_policy_id",
+	RuleIndex:      "rule_index",
+	MessageSha256:  "message_sha256",
+	Description:    "description",
+	CreatedAt:      "created_at",
+	UpdatedAt:      "updated_at",
 }
 
 var MessageRuleViolationTableColumns = struct {
-	ID            string
-	EvaluationID  string
-	RuleIndex     string
-	MessageSha256 string
-	Description   string
-	CreatedAt     string
-	UpdatedAt     string
+	ID             string
+	FrozenPolicyID string
+	RuleIndex      string
+	MessageSha256  string
+	Description    string
+	CreatedAt      string
+	UpdatedAt      string
 }{
-	ID:            "message_rule_violation.id",
-	EvaluationID:  "message_rule_violation.evaluation_id",
-	RuleIndex:     "message_rule_violation.rule_index",
-	MessageSha256: "message_rule_violation.message_sha256",
-	Description:   "message_rule_violation.description",
-	CreatedAt:     "message_rule_violation.created_at",
-	UpdatedAt:     "message_rule_violation.updated_at",
+	ID:             "message_rule_violation.id",
+	FrozenPolicyID: "message_rule_violation.frozen_policy_id",
+	RuleIndex:      "message_rule_violation.rule_index",
+	MessageSha256:  "message_rule_violation.message_sha256",
+	Description:    "message_rule_violation.description",
+	CreatedAt:      "message_rule_violation.created_at",
+	UpdatedAt:      "message_rule_violation.updated_at",
 }
 
 // Generated where
 
 var MessageRuleViolationWhere = struct {
-	ID            whereHelperint
-	EvaluationID  whereHelperint
-	RuleIndex     whereHelperint
-	MessageSha256 whereHelper__byte
-	Description   whereHelperstring
-	CreatedAt     whereHelpertime_Time
-	UpdatedAt     whereHelpertime_Time
+	ID             whereHelperint
+	FrozenPolicyID whereHelperint
+	RuleIndex      whereHelperint
+	MessageSha256  whereHelper__byte
+	Description    whereHelperstring
+	CreatedAt      whereHelpertime_Time
+	UpdatedAt      whereHelpertime_Time
 }{
-	ID:            whereHelperint{field: "\"message_rule_violation\".\"id\""},
-	EvaluationID:  whereHelperint{field: "\"message_rule_violation\".\"evaluation_id\""},
-	RuleIndex:     whereHelperint{field: "\"message_rule_violation\".\"rule_index\""},
-	MessageSha256: whereHelper__byte{field: "\"message_rule_violation\".\"message_sha256\""},
-	Description:   whereHelperstring{field: "\"message_rule_violation\".\"description\""},
-	CreatedAt:     whereHelpertime_Time{field: "\"message_rule_violation\".\"created_at\""},
-	UpdatedAt:     whereHelpertime_Time{field: "\"message_rule_violation\".\"updated_at\""},
+	ID:             whereHelperint{field: "\"message_rule_violation\".\"id\""},
+	FrozenPolicyID: whereHelperint{field: "\"message_rule_violation\".\"frozen_policy_id\""},
+	RuleIndex:      whereHelperint{field: "\"message_rule_violation\".\"rule_index\""},
+	MessageSha256:  whereHelper__byte{field: "\"message_rule_violation\".\"message_sha256\""},
+	Description:    whereHelperstring{field: "\"message_rule_violation\".\"description\""},
+	CreatedAt:      whereHelpertime_Time{field: "\"message_rule_violation\".\"created_at\""},
+	UpdatedAt:      whereHelpertime_Time{field: "\"message_rule_violation\".\"updated_at\""},
 }
 
 // MessageRuleViolationRels is where relationship names are stored.
 var MessageRuleViolationRels = struct {
-	Evaluation           string
+	FrozenPolicy         string
 	MessageSha256Message string
 }{
-	Evaluation:           "Evaluation",
+	FrozenPolicy:         "FrozenPolicy",
 	MessageSha256Message: "MessageSha256Message",
 }
 
 // messageRuleViolationR is where relationships are stored.
 type messageRuleViolationR struct {
-	Evaluation           *Evaluation `boil:"Evaluation" json:"Evaluation" toml:"Evaluation" yaml:"Evaluation"`
-	MessageSha256Message *Message    `boil:"MessageSha256Message" json:"MessageSha256Message" toml:"MessageSha256Message" yaml:"MessageSha256Message"`
+	FrozenPolicy         *FrozenPolicy `boil:"FrozenPolicy" json:"FrozenPolicy" toml:"FrozenPolicy" yaml:"FrozenPolicy"`
+	MessageSha256Message *Message      `boil:"MessageSha256Message" json:"MessageSha256Message" toml:"MessageSha256Message" yaml:"MessageSha256Message"`
 }
 
 // NewStruct creates a new relationship struct
@@ -111,20 +111,20 @@ func (*messageRuleViolationR) NewStruct() *messageRuleViolationR {
 	return &messageRuleViolationR{}
 }
 
-func (o *MessageRuleViolation) GetEvaluation() *Evaluation {
+func (o *MessageRuleViolation) GetFrozenPolicy() *FrozenPolicy {
 	if o == nil {
 		return nil
 	}
 
-	return o.R.GetEvaluation()
+	return o.R.GetFrozenPolicy()
 }
 
-func (r *messageRuleViolationR) GetEvaluation() *Evaluation {
+func (r *messageRuleViolationR) GetFrozenPolicy() *FrozenPolicy {
 	if r == nil {
 		return nil
 	}
 
-	return r.Evaluation
+	return r.FrozenPolicy
 }
 
 func (o *MessageRuleViolation) GetMessageSha256Message() *Message {
@@ -147,8 +147,8 @@ func (r *messageRuleViolationR) GetMessageSha256Message() *Message {
 type messageRuleViolationL struct{}
 
 var (
-	messageRuleViolationAllColumns            = []string{"id", "evaluation_id", "rule_index", "message_sha256", "description", "created_at", "updated_at"}
-	messageRuleViolationColumnsWithoutDefault = []string{"evaluation_id", "rule_index", "message_sha256", "description"}
+	messageRuleViolationAllColumns            = []string{"id", "frozen_policy_id", "rule_index", "message_sha256", "description", "created_at", "updated_at"}
+	messageRuleViolationColumnsWithoutDefault = []string{"frozen_policy_id", "rule_index", "message_sha256", "description"}
 	messageRuleViolationColumnsWithDefault    = []string{"id", "created_at", "updated_at"}
 	messageRuleViolationPrimaryKeyColumns     = []string{"id"}
 	messageRuleViolationGeneratedColumns      = []string{}
@@ -559,15 +559,15 @@ func (q messageRuleViolationQuery) Exists(ctx context.Context, exec boil.Context
 	return count > 0, nil
 }
 
-// Evaluation pointed to by the foreign key.
-func (o *MessageRuleViolation) Evaluation(mods ...qm.QueryMod) evaluationQuery {
+// FrozenPolicy pointed to by the foreign key.
+func (o *MessageRuleViolation) FrozenPolicy(mods ...qm.QueryMod) frozenPolicyQuery {
 	queryMods := []qm.QueryMod{
-		qm.Where("\"id\" = ?", o.EvaluationID),
+		qm.Where("\"id\" = ?", o.FrozenPolicyID),
 	}
 
 	queryMods = append(queryMods, mods...)
 
-	return Evaluations(queryMods...)
+	return FrozenPolicies(queryMods...)
 }
 
 // MessageSha256Message pointed to by the foreign key.
@@ -581,9 +581,9 @@ func (o *MessageRuleViolation) MessageSha256Message(mods ...qm.QueryMod) message
 	return Messages(queryMods...)
 }
 
-// LoadEvaluation allows an eager lookup of values, cached into the
+// LoadFrozenPolicy allows an eager lookup of values, cached into the
 // loaded structs of the objects. This is for an N-1 relationship.
-func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessageRuleViolation interface{}, mods queries.Applicator) error {
+func (messageRuleViolationL) LoadFrozenPolicy(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessageRuleViolation interface{}, mods queries.Applicator) error {
 	var slice []*MessageRuleViolation
 	var object *MessageRuleViolation
 
@@ -614,7 +614,7 @@ func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextE
 		if object.R == nil {
 			object.R = &messageRuleViolationR{}
 		}
-		args[object.EvaluationID] = struct{}{}
+		args[object.FrozenPolicyID] = struct{}{}
 
 	} else {
 		for _, obj := range slice {
@@ -622,7 +622,7 @@ func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextE
 				obj.R = &messageRuleViolationR{}
 			}
 
-			args[obj.EvaluationID] = struct{}{}
+			args[obj.FrozenPolicyID] = struct{}{}
 
 		}
 	}
@@ -639,8 +639,8 @@ func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextE
 	}
 
 	query := NewQuery(
-		qm.From(`evaluation`),
-		qm.WhereIn(`evaluation.id in ?`, argsSlice...),
+		qm.From(`frozen_policy`),
+		qm.WhereIn(`frozen_policy.id in ?`, argsSlice...),
 	)
 	if mods != nil {
 		mods.Apply(query)
@@ -648,22 +648,22 @@ func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextE
 
 	results, err := query.QueryContext(ctx, e)
 	if err != nil {
-		return errors.Wrap(err, "failed to eager load Evaluation")
+		return errors.Wrap(err, "failed to eager load FrozenPolicy")
 	}
 
-	var resultSlice []*Evaluation
+	var resultSlice []*FrozenPolicy
 	if err = queries.Bind(results, &resultSlice); err != nil {
-		return errors.Wrap(err, "failed to bind eager loaded slice Evaluation")
+		return errors.Wrap(err, "failed to bind eager loaded slice FrozenPolicy")
 	}
 
 	if err = results.Close(); err != nil {
-		return errors.Wrap(err, "failed to close results of eager load for evaluation")
+		return errors.Wrap(err, "failed to close results of eager load for frozen_policy")
 	}
 	if err = results.Err(); err != nil {
-		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for evaluation")
+		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for frozen_policy")
 	}
 
-	if len(evaluationAfterSelectHooks) != 0 {
+	if len(frozenPolicyAfterSelectHooks) != 0 {
 		for _, obj := range resultSlice {
 			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
 				return err
@@ -677,9 +677,9 @@ func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextE
 
 	if singular {
 		foreign := resultSlice[0]
-		object.R.Evaluation = foreign
+		object.R.FrozenPolicy = foreign
 		if foreign.R == nil {
-			foreign.R = &evaluationR{}
+			foreign.R = &frozenPolicyR{}
 		}
 		foreign.R.MessageRuleViolations = append(foreign.R.MessageRuleViolations, object)
 		return nil
@@ -687,10 +687,10 @@ func (messageRuleViolationL) LoadEvaluation(ctx context.Context, e boil.ContextE
 
 	for _, local := range slice {
 		for _, foreign := range resultSlice {
-			if local.EvaluationID == foreign.ID {
-				local.R.Evaluation = foreign
+			if local.FrozenPolicyID == foreign.ID {
+				local.R.FrozenPolicy = foreign
 				if foreign.R == nil {
-					foreign.R = &evaluationR{}
+					foreign.R = &frozenPolicyR{}
 				}
 				foreign.R.MessageRuleViolations = append(foreign.R.MessageRuleViolations, local)
 				break
@@ -825,38 +825,38 @@ func (messageRuleViolationL) LoadMessageSha256Message(ctx context.Context, e boi
 	return nil
 }
 
-// SetEvaluationG of the messageRuleViolation to the related item.
-// Sets o.R.Evaluation to related.
+// SetFrozenPolicyG of the messageRuleViolation to the related item.
+// Sets o.R.FrozenPolicy to related.
 // Adds o to related.R.MessageRuleViolations.
 // Uses the global database handle.
-func (o *MessageRuleViolation) SetEvaluationG(ctx context.Context, insert bool, related *Evaluation) error {
-	return o.SetEvaluation(ctx, boil.GetContextDB(), insert, related)
+func (o *MessageRuleViolation) SetFrozenPolicyG(ctx context.Context, insert bool, related *FrozenPolicy) error {
+	return o.SetFrozenPolicy(ctx, boil.GetContextDB(), insert, related)
 }
 
-// SetEvaluationP of the messageRuleViolation to the related item.
-// Sets o.R.Evaluation to related.
+// SetFrozenPolicyP of the messageRuleViolation to the related item.
+// Sets o.R.FrozenPolicy to related.
 // Adds o to related.R.MessageRuleViolations.
 // Panics on error.
-func (o *MessageRuleViolation) SetEvaluationP(ctx context.Context, exec boil.ContextExecutor, insert bool, related *Evaluation) {
-	if err := o.SetEvaluation(ctx, exec, insert, related); err != nil {
+func (o *MessageRuleViolation) SetFrozenPolicyP(ctx context.Context, exec boil.ContextExecutor, insert bool, related *FrozenPolicy) {
+	if err := o.SetFrozenPolicy(ctx, exec, insert, related); err != nil {
 		panic(boil.WrapErr(err))
 	}
 }
 
-// SetEvaluationGP of the messageRuleViolation to the related item.
-// Sets o.R.Evaluation to related.
+// SetFrozenPolicyGP of the messageRuleViolation to the related item.
+// Sets o.R.FrozenPolicy to related.
 // Adds o to related.R.MessageRuleViolations.
 // Uses the global database handle and panics on error.
-func (o *MessageRuleViolation) SetEvaluationGP(ctx context.Context, insert bool, related *Evaluation) {
-	if err := o.SetEvaluation(ctx, boil.GetContextDB(), insert, related); err != nil {
+func (o *MessageRuleViolation) SetFrozenPolicyGP(ctx context.Context, insert bool, related *FrozenPolicy) {
+	if err := o.SetFrozenPolicy(ctx, boil.GetContextDB(), insert, related); err != nil {
 		panic(boil.WrapErr(err))
 	}
 }
 
-// SetEvaluation of the messageRuleViolation to the related item.
-// Sets o.R.Evaluation to related.
+// SetFrozenPolicy of the messageRuleViolation to the related item.
+// Sets o.R.FrozenPolicy to related.
 // Adds o to related.R.MessageRuleViolations.
-func (o *MessageRuleViolation) SetEvaluation(ctx context.Context, exec boil.ContextExecutor, insert bool, related *Evaluation) error {
+func (o *MessageRuleViolation) SetFrozenPolicy(ctx context.Context, exec boil.ContextExecutor, insert bool, related *FrozenPolicy) error {
 	var err error
 	if insert {
 		if err = related.Insert(ctx, exec, boil.Infer()); err != nil {
@@ -866,7 +866,7 @@ func (o *MessageRuleViolation) SetEvaluation(ctx context.Context, exec boil.Cont
 
 	updateQuery := fmt.Sprintf(
 		"UPDATE \"message_rule_violation\" SET %s WHERE %s",
-		strmangle.SetParamNames("\"", "\"", 1, []string{"evaluation_id"}),
+		strmangle.SetParamNames("\"", "\"", 1, []string{"frozen_policy_id"}),
 		strmangle.WhereClause("\"", "\"", 2, messageRuleViolationPrimaryKeyColumns),
 	)
 	values := []interface{}{related.ID, o.ID}
@@ -880,17 +880,17 @@ func (o *MessageRuleViolation) SetEvaluation(ctx context.Context, exec boil.Cont
 		return errors.Wrap(err, "failed to update local table")
 	}
 
-	o.EvaluationID = related.ID
+	o.FrozenPolicyID = related.ID
 	if o.R == nil {
 		o.R = &messageRuleViolationR{
-			Evaluation: related,
+			FrozenPolicy: related,
 		}
 	} else {
-		o.R.Evaluation = related
+		o.R.FrozenPolicy = related
 	}
 
 	if related.R == nil {
-		related.R = &evaluationR{
+		related.R = &frozenPolicyR{
 			MessageRuleViolations: MessageRuleViolationSlice{o},
 		}
 	} else {

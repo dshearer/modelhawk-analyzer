@@ -34,6 +34,11 @@ sqlboiler:
 deploy-analyzer: deploy-infra server-binary cli-binary
 	cd deploy/ansible && ansible-playbook playbook.yml
 
+.PHONY: migrate-prod-db
+migrate-prod-db:
+	@if [ -z "$(VERSION)" ]; then echo "VERSION is required, e.g. make migrate-prod-db VERSION=3" >&2; exit 1; fi
+	./script/migrate-prod-db "$(VERSION)"
+
 .PHONY: update-unbound-dns
 update-unbound-dns: deploy-infra
 	./script/update-unbound-dns

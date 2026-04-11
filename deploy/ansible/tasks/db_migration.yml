@@ -1,0 +1,68 @@
+- name: Ensure application directory exists
+  ansible.builtin.file:
+    path: "{{ modelhawk_remote_app_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Upload db migrations
+  ansible.builtin.copy:
+    src: ../../db/migrations/
+    dest: "{{ modelhawk_remote_app_dir }}/db/migrations/"
+    mode: "0644"
+
+- name: Check for migrate CLI
+  ansible.builtin.command: migrate -version
+  register: modelhawk_migrate_check
+  changed_when: false
+  failed_when: false
+
+- name: Download migrate CLI tarball
+  ansible.builtin.get_url:
+    url: "https://github.com/golang-migrate/migrate/releases/download/v{{ modelhawk_migrate_version }}/migrate.linux-amd64.tar.gz"
+    dest: "/tmp/migrate-{{ modelhawk_migrate_version }}.linux-amd64.tar.gz"
+    mode: "0644"
+  when: modelhawk_migrate_check.rc != 0
+
+- name: Install migrate CLI
+  ansible.builtin.unarchive:
+    src: "/tmp/migrate-{{ modelhawk_migrate_version }}.linux-amd64.tar.gz"
+    dest: /usr/local/bin
+    include:
+      - migrate
+    remote_src: true
+  when: modelhawk_migrate_check.rc != 0
+
+- name: Ensure migrate CLI executable permissions
+  ansible.builtin.file:
+    path: /usr/local/bin/migrate
+    mode: "0755"
+    owner: root
+    group: root
+  when: modelhawk_migrate_check.rc != 0
+
+- name: Validate migration target
+  ansible.builtin.assert:
+    that:
+      - modelhawk_migration_target | default('') | trim == '' or ((modelhawk_migration_target | string) is match('^[0-9]+$'))
+    fail_msg: modelhawk_migration_target must be a numeric schema version.
+
+- name: Run database migrations
+  ansible.builtin.command:
+    argv: >-
+      {{
+        [
+          '/usr/local/bin/migrate',
+          '-path', modelhawk_remote_app_dir ~ '/db/migrations',
+          '-database', modelhawk_db_url
+        ]
+        + (
+          ['goto', modelhawk_migration_target | string]
+          if (modelhawk_migration_target | default('') | string | trim) != ''
+          else ['up']
+        )
+      }}
+  register: modelhawk_migrate_result
+  changed_when: "'no change' not in ((modelhawk_migrate_result.stdout | default('')) ~ (modelhawk_migrate_result.stderr | default('')) | lower)"
+  failed_when:
+    - modelhawk_migrate_result.rc != 0
+    - "'no change' not in ((modelhawk_migrate_result.stdout | default('')) ~ (modelhawk_migrate_result.stderr | default('')) | lower)"

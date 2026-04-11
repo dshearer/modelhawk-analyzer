@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ANSIBLE_DIR="${ROOT_DIR}/deploy/ansible"
+
+usage() {
+  cat <<'EOF'
+Usage: script/migrate-prod-db <migration-version> [-- <additional ansible-playbook args>]
+
+Examples:
+  script/migrate-prod-db 3
+  script/migrate-prod-db 3 -- --limit modelhawk
+EOF
+}
+
+if [[ $# -lt 1 ]]; then
+  usage >&2
+  exit 1
+fi
+
+VERSION="$1"
+shift
+
+if [[ ! "${VERSION}" =~ ^[0-9]+$ ]]; then
+  echo "Migration version must be numeric, got: ${VERSION}" >&2
+  exit 1
+fi
+
+EXTRA_ARGS=()
+if [[ $# -gt 0 ]]; then
+  if [[ "$1" != "--" ]]; then
+    usage >&2
+    exit 1
+  fi
+  shift
+  EXTRA_ARGS=("$@")
+fi
+
+cd "${ANSIBLE_DIR}"
+ansible-playbook migrate-db.yml -e "modelhawk_migration_target=${VERSION}" "${EXTRA_ARGS[@]}"

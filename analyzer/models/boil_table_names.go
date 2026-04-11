@@ -7,7 +7,6 @@ var TableNames = struct {
 	ConversationRuleViolation string
 	Conversations             string
 	CopilotRuntimeTokens      string
-	Evaluation                string
 	FrozenPolicy              string
 	MessageRuleViolation      string
 	Messages                  string
@@ -21,7 +20,6 @@ var TableNames = struct {
 	ConversationRuleViolation: "conversation_rule_violation",
 	Conversations:             "conversations",
 	CopilotRuntimeTokens:      "copilot_runtime_tokens",
-	Evaluation:                "evaluation",
 	FrozenPolicy:              "frozen_policy",
 	MessageRuleViolation:      "message_rule_violation",
 	Messages:                  "messages",
