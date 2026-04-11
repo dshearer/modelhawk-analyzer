@@ -11,10 +11,8 @@ import (
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"github.com/aarondl/sqlboiler/v4/types"
-	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
-	"github.com/dylan/modelhawk-analyzer/analyzer/copilot"
+	"github.com/dylan/modelhawk-analyzer/analyzer/hashing"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
-	"github.com/dylan/modelhawk-analyzer/analyzer/responses"
 )
 
 // Rule is a single rule inside a policy's content JSON.
@@ -32,20 +30,12 @@ type Service struct {
 	// params
 	logger *log.Logger
 	db     *sql.DB
-
-	// internal state
-	copilotClient *copilot.Client
-	convSvc       *convs.Service
-	respSvc       *responses.Service
 }
 
 func NewService(logger *log.Logger, db *sql.DB) *Service {
 	return &Service{
-		logger:        logger,
-		db:            db,
-		copilotClient: copilot.NewClient(db),
-		convSvc:       convs.NewService(logger, db),
-		respSvc:       responses.NewService(logger, db),
+		logger: logger,
+		db:     db,
 	}
 }
 
@@ -129,6 +119,185 @@ func (s *Service) Delete(ctx context.Context, id int) error {
 	n, err := models.Policies(models.PolicyWhere.ID.EQ(id)).DeleteAll(ctx, s.db)
 	if err != nil {
 		return fmt.Errorf("delete policy: %w", err)
+	}
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func hashPolicy(policyID int, content Content) ([]byte, error) {
+	// make envelope for hashing
+	type policyForHash struct {
+		ID      int     `json:"id"`
+		Content Content `json:"content"`
+	}
+	p := policyForHash{
+		ID:      policyID,
+		Content: content,
+	}
+	return hashing.Compute(&p)
+}
+
+func (s *Service) FreezePolicy(ctx context.Context, policyID int) (*models.FrozenPolicy, *Content, error) {
+	policy, err := models.FindPolicy(ctx, s.db, policyID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("find policy: %w", err)
+	}
+
+	var content Content
+	if err := json.Unmarshal(policy.Content, &content); err != nil {
+		return nil, nil, fmt.Errorf("unmarshal policy content: %w", err)
+	}
+
+	hash, err := hashPolicy(policyID, content)
+	if err != nil {
+		return nil, nil, fmt.Errorf("hash policy: %w", err)
+	}
+
+	// do insert-ignore
+	frozen := models.FrozenPolicy{
+		PolicyName: policy.Name,
+		// Copy bytes so DB parameter handling can't mutate caller-owned policy content.
+		Content: append(types.JSON(nil), policy.Content...),
+		Sha256:  hash,
+	}
+	if err := frozen.Upsert(
+		ctx,
+		s.db,
+		false,
+		[]string{models.FrozenPolicyColumns.Sha256},
+		boil.None(),
+		boil.Infer(),
+	); err != nil {
+		return nil, nil, fmt.Errorf("upsert frozen policy: %w", err)
+	}
+
+	frozenOut, err := models.FrozenPolicies(models.FrozenPolicyWhere.Sha256.EQ(hash)).One(ctx, s.db)
+	if err != nil {
+		return nil, nil, fmt.Errorf("load frozen policy: %w", err)
+	}
+
+	return frozenOut, &content, nil
+}
+
+func (s *Service) CreateMessageRuleViolation(ctx context.Context, frozenPolicyID, ruleIndex int, messageSha256 []byte, description string) (*models.MessageRuleViolation, error) {
+	v := &models.MessageRuleViolation{
+		FrozenPolicyID: frozenPolicyID,
+		RuleIndex:      ruleIndex,
+		MessageSha256:  messageSha256,
+		Description:    description,
+	}
+	if err := v.Insert(ctx, s.db, boil.Whitelist(
+		models.MessageRuleViolationColumns.FrozenPolicyID,
+		models.MessageRuleViolationColumns.RuleIndex,
+		models.MessageRuleViolationColumns.MessageSha256,
+		models.MessageRuleViolationColumns.Description,
+	)); err != nil {
+		return nil, fmt.Errorf("insert message rule violation: %w", err)
+	}
+
+	return v, nil
+}
+
+func (s *Service) GetMessageRuleViolation(ctx context.Context, id int) (*models.MessageRuleViolation, error) {
+	v, err := models.FindMessageRuleViolation(ctx, s.db, id)
+	if err != nil {
+		return nil, fmt.Errorf("find message rule violation: %w", err)
+	}
+	return v, nil
+}
+
+func (s *Service) UpdateMessageRuleViolation(ctx context.Context, id, frozenPolicyID, ruleIndex int, messageSha256 []byte, description string) (*models.MessageRuleViolation, error) {
+	v, err := models.FindMessageRuleViolation(ctx, s.db, id)
+	if err != nil {
+		return nil, fmt.Errorf("find message rule violation: %w", err)
+	}
+
+	v.FrozenPolicyID = frozenPolicyID
+	v.RuleIndex = ruleIndex
+	v.MessageSha256 = messageSha256
+	v.Description = description
+	v.UpdatedAt = time.Now()
+	if _, err := v.Update(ctx, s.db, boil.Whitelist(
+		models.MessageRuleViolationColumns.FrozenPolicyID,
+		models.MessageRuleViolationColumns.RuleIndex,
+		models.MessageRuleViolationColumns.MessageSha256,
+		models.MessageRuleViolationColumns.Description,
+		models.MessageRuleViolationColumns.UpdatedAt,
+	)); err != nil {
+		return nil, fmt.Errorf("update message rule violation: %w", err)
+	}
+
+	return v, nil
+}
+
+func (s *Service) DeleteMessageRuleViolation(ctx context.Context, id int) error {
+	n, err := models.MessageRuleViolations(models.MessageRuleViolationWhere.ID.EQ(id)).DeleteAll(ctx, s.db)
+	if err != nil {
+		return fmt.Errorf("delete message rule violation: %w", err)
+	}
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (s *Service) CreateConversationRuleViolation(ctx context.Context, frozenPolicyID, ruleIndex, conversationID int, description string) (*models.ConversationRuleViolation, error) {
+	v := &models.ConversationRuleViolation{
+		FrozenPolicyID: frozenPolicyID,
+		RuleIndex:      ruleIndex,
+		ConversationID: conversationID,
+		Description:    description,
+	}
+	if err := v.Insert(ctx, s.db, boil.Whitelist(
+		models.ConversationRuleViolationColumns.FrozenPolicyID,
+		models.ConversationRuleViolationColumns.RuleIndex,
+		models.ConversationRuleViolationColumns.ConversationID,
+		models.ConversationRuleViolationColumns.Description,
+	)); err != nil {
+		return nil, fmt.Errorf("insert conversation rule violation: %w", err)
+	}
+
+	return v, nil
+}
+
+func (s *Service) GetConversationRuleViolation(ctx context.Context, id int) (*models.ConversationRuleViolation, error) {
+	v, err := models.FindConversationRuleViolation(ctx, s.db, id)
+	if err != nil {
+		return nil, fmt.Errorf("find conversation rule violation: %w", err)
+	}
+	return v, nil
+}
+
+func (s *Service) UpdateConversationRuleViolation(ctx context.Context, id, frozenPolicyID, ruleIndex, conversationID int, description string) (*models.ConversationRuleViolation, error) {
+	v, err := models.FindConversationRuleViolation(ctx, s.db, id)
+	if err != nil {
+		return nil, fmt.Errorf("find conversation rule violation: %w", err)
+	}
+
+	v.FrozenPolicyID = frozenPolicyID
+	v.RuleIndex = ruleIndex
+	v.ConversationID = conversationID
+	v.Description = description
+	v.UpdatedAt = time.Now()
+	if _, err := v.Update(ctx, s.db, boil.Whitelist(
+		models.ConversationRuleViolationColumns.FrozenPolicyID,
+		models.ConversationRuleViolationColumns.RuleIndex,
+		models.ConversationRuleViolationColumns.ConversationID,
+		models.ConversationRuleViolationColumns.Description,
+		models.ConversationRuleViolationColumns.UpdatedAt,
+	)); err != nil {
+		return nil, fmt.Errorf("update conversation rule violation: %w", err)
+	}
+
+	return v, nil
+}
+
+func (s *Service) DeleteConversationRuleViolation(ctx context.Context, id int) error {
+	n, err := models.ConversationRuleViolations(models.ConversationRuleViolationWhere.ID.EQ(id)).DeleteAll(ctx, s.db)
+	if err != nil {
+		return fmt.Errorf("delete conversation rule violation: %w", err)
 	}
 	if n == 0 {
 		return sql.ErrNoRows

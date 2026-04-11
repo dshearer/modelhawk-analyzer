@@ -2,9 +2,7 @@ package convs
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -13,6 +11,7 @@ import (
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
+	"github.com/dylan/modelhawk-analyzer/analyzer/hashing"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 	"github.com/gowebpki/jcs"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -62,22 +61,7 @@ func hashMessage(msg *pb.Message, app string, parentHash []byte) ([]byte, error)
 		ParentSha256: parentHash,
 	}
 
-	// convert msg to JSON
-	noncanonJSON, err := json.Marshal(&m)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal message for hashing: %w", err)
-	}
-
-	// convert to canonical JSON
-	canonJSON, err := jcs.Transform(noncanonJSON)
-	if err != nil {
-		return nil, fmt.Errorf("failed to convert message JSON to canonical form: %w", err)
-	}
-
-	// compute hash
-	h := sha256.Sum256(canonJSON)
-
-	return h[:], nil
+	return hashing.Compute(&m)
 }
 
 func (s *Service) storeMessage(ctx context.Context, app string, msg *pb.Message, parentSha256 []byte) ([]byte, error) {
