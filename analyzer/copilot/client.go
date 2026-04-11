@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -96,14 +97,15 @@ func (c *Client) Chat(ctx context.Context, conv *Conversation) (*ChatResponse, e
 		return nil, err
 	}
 
-	// Copilot backends can vary by account/region; try both common OpenAI-compatible paths.
-	baseURL := strings.TrimRight(tok.BaseURL, "/")
-	paths := []string{"/chat/completions", "/v1/chat/completions"}
+	baseURL := strings.TrimSpace(tok.BaseURL)
+	chatEndpoints, err := buildChatEndpointCandidates(baseURL)
+	if err != nil {
+		return nil, err
+	}
 
 	var lastErr error
-	for _, p := range paths {
-		url := baseURL + p
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	for _, endpoint := range chatEndpoints {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 		if err != nil {
 			return nil, err
 		}
@@ -128,13 +130,17 @@ func (c *Client) Chat(ctx context.Context, conv *Conversation) (*ChatResponse, e
 		}
 
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			lastErr = fmt.Errorf("copilot chat failed on %s: http %d: %s", p, resp.StatusCode, strings.TrimSpace(string(respBytes)))
+			lastErr = fmt.Errorf("copilot chat failed on %s: http %d: %s", endpoint, resp.StatusCode, strings.TrimSpace(string(respBytes)))
+			// Retry only when this looks like an endpoint path mismatch.
+			if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+				return nil, lastErr
+			}
 			continue
 		}
 
 		var parsed ChatResponse
 		if err := json.Unmarshal(respBytes, &parsed); err != nil {
-			lastErr = fmt.Errorf("copilot chat decode failed on %s: %w", p, err)
+			lastErr = fmt.Errorf("copilot chat decode failed on %s: %w", endpoint, err)
 			continue
 		}
 		return &parsed, nil
@@ -144,6 +150,50 @@ func (c *Client) Chat(ctx context.Context, conv *Conversation) (*ChatResponse, e
 		lastErr = fmt.Errorf("copilot chat failed")
 	}
 	return nil, lastErr
+}
+
+func buildChatEndpointCandidates(base string) ([]string, error) {
+	if base == "" {
+		return nil, fmt.Errorf("copilot token base URL is empty")
+	}
+
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" {
+		return nil, fmt.Errorf("invalid copilot token base URL %q", base)
+	}
+
+	basePath := strings.TrimRight(u.Path, "/")
+	paths := []string{"/chat/completions", "/v1/chat/completions"}
+	seen := map[string]struct{}{}
+	out := make([]string, 0, len(paths))
+
+	for _, p := range paths {
+		if strings.HasSuffix(basePath, "/v1") && strings.HasPrefix(p, "/v1/") {
+			continue
+		}
+
+		candidate := *u
+		if basePath == "" {
+			candidate.Path = p
+		} else {
+			candidate.Path = basePath + p
+		}
+
+		endpoint := candidate.String()
+		if _, ok := seen[endpoint]; ok {
+			continue
+		}
+		seen[endpoint] = struct{}{}
+		out = append(out, endpoint)
+	}
+
+	if len(out) == 0 {
+		candidate := *u
+		candidate.Path = basePath + "/chat/completions"
+		out = append(out, candidate.String())
+	}
+
+	return out, nil
 }
 
 // SimpleChat is a one-shot helper for prompt -> first assistant message.

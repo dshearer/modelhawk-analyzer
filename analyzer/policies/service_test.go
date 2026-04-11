@@ -44,12 +44,10 @@ func (s *serviceTestSuite) TestFreezePolicy_InsertsAndReturnsFrozenRow() {
 	policy, err := s.service.Create(ctx, "policy-freeze-insert", content)
 	s.Require().NoError(err)
 
-	frozen, returnedContent, err := s.service.FreezePolicy(ctx, policy.ID)
+	frozen, err := s.service.FreezePolicy(ctx, policy.ID)
 	s.Require().NoError(err)
 	s.Require().NotNil(frozen)
-	s.Require().NotNil(returnedContent)
 	s.Equal("policy-freeze-insert", frozen.PolicyName)
-	s.Equal(content, *returnedContent)
 
 	var frozenContent Content
 	err = json.Unmarshal(frozen.Content, &frozenContent)
@@ -76,17 +74,13 @@ func (s *serviceTestSuite) TestFreezePolicy_SecondCallReturnsExistingFrozenRow()
 	policy, err := s.service.Create(ctx, "policy-freeze-duplicate", content)
 	s.Require().NoError(err)
 
-	firstFrozen, returnedContent, err := s.service.FreezePolicy(ctx, policy.ID)
+	firstFrozen, err := s.service.FreezePolicy(ctx, policy.ID)
 	s.Require().NoError(err)
 	s.Require().NotNil(firstFrozen)
-	s.Require().NotNil(returnedContent)
-	s.Equal(content, *returnedContent)
 
-	secondFrozen, returnedContent, err := s.service.FreezePolicy(ctx, policy.ID)
+	secondFrozen, err := s.service.FreezePolicy(ctx, policy.ID)
 	s.Require().NoError(err)
 	s.Require().NotNil(secondFrozen)
-	s.Require().NotNil(returnedContent)
-	s.Equal(content, *returnedContent)
 
 	s.Equal(firstFrozen.ID, secondFrozen.ID)
 	s.Equal(firstFrozen.Sha256, secondFrozen.Sha256)

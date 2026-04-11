@@ -139,20 +139,28 @@ func hashPolicy(policyID int, content Content) ([]byte, error) {
 	return hashing.Compute(&p)
 }
 
-func (s *Service) FreezePolicy(ctx context.Context, policyID int) (*models.FrozenPolicy, *Content, error) {
+func (s *Service) GetFrozenPolicy(ctx context.Context, id int) (*models.FrozenPolicy, error) {
+	frozen, err := models.FindFrozenPolicy(ctx, s.db, id)
+	if err != nil {
+		return nil, fmt.Errorf("find frozen policy: %w", err)
+	}
+	return frozen, nil
+}
+
+func (s *Service) FreezePolicy(ctx context.Context, policyID int) (*models.FrozenPolicy, error) {
 	policy, err := models.FindPolicy(ctx, s.db, policyID)
 	if err != nil {
-		return nil, nil, fmt.Errorf("find policy: %w", err)
+		return nil, fmt.Errorf("find policy: %w", err)
 	}
 
 	var content Content
 	if err := json.Unmarshal(policy.Content, &content); err != nil {
-		return nil, nil, fmt.Errorf("unmarshal policy content: %w", err)
+		return nil, fmt.Errorf("unmarshal policy content: %w", err)
 	}
 
 	hash, err := hashPolicy(policyID, content)
 	if err != nil {
-		return nil, nil, fmt.Errorf("hash policy: %w", err)
+		return nil, fmt.Errorf("hash policy: %w", err)
 	}
 
 	// do insert-ignore
@@ -170,15 +178,15 @@ func (s *Service) FreezePolicy(ctx context.Context, policyID int) (*models.Froze
 		boil.None(),
 		boil.Infer(),
 	); err != nil {
-		return nil, nil, fmt.Errorf("upsert frozen policy: %w", err)
+		return nil, fmt.Errorf("upsert frozen policy: %w", err)
 	}
 
 	frozenOut, err := models.FrozenPolicies(models.FrozenPolicyWhere.Sha256.EQ(hash)).One(ctx, s.db)
 	if err != nil {
-		return nil, nil, fmt.Errorf("load frozen policy: %w", err)
+		return nil, fmt.Errorf("load frozen policy: %w", err)
 	}
 
-	return frozenOut, &content, nil
+	return frozenOut, nil
 }
 
 func (s *Service) CreateMessageRuleViolation(ctx context.Context, frozenPolicyID, ruleIndex int, messageSha256 []byte, description string) (*models.MessageRuleViolation, error) {

@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -60,4 +61,21 @@ func TestEvalMessageUserMsgTemplate_IsSingleton(t *testing.T) {
 	second := evalMessageUserMsgTemplate()
 
 	assert.Same(t, first, second)
+}
+
+func TestResponseSchema_IsObjectWithResultsArray(t *testing.T) {
+	t.Parallel()
+
+	var schema map[string]any
+	err := json.Unmarshal(responseSchemaBytes(), &schema)
+	require.NoError(t, err)
+
+	assert.Equal(t, "object", schema["type"])
+
+	props, ok := schema["properties"].(map[string]any)
+	require.True(t, ok)
+
+	results, ok := props["results"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "array", results["type"])
 }

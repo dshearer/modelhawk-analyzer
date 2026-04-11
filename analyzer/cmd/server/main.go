@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -15,10 +16,13 @@ import (
 	"github.com/dylan/modelhawk-analyzer/analyzer/mainhelpers"
 	"github.com/dylan/modelhawk-analyzer/analyzer/protoserver"
 	"github.com/dylan/modelhawk-analyzer/analyzer/webapp"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverdatabasesql"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
+	"riverqueue.com/riverui"
 )
 
 type App struct {
@@ -79,18 +83,39 @@ func (a *App) Run() {
 	httpPort := getEnv("PORT", "80")
 	grpcPort := getEnv("GRPC_PORT", "9090")
 
+	// river client
+	riverClient, err := river.NewClient(riverdatabasesql.New(a.DB), &river.Config{})
+	if err != nil {
+		log.Fatal(fmt.Errorf("failed to create River client: %w", err))
+	}
+
 	// --- HTTP server ---
 	httpMux := http.NewServeMux()
 	httpMux.HandleFunc("/live", a.liveHandler)
 	httpMux.HandleFunc("/ready", a.readyHandler)
 	httpMux.HandleFunc("/health", a.readyHandler)
-	httpMux.Handle("/", webapp.Handler(a.DB, log.Default()))
+	httpMux.Handle("/", webapp.Handler(a.DB, log.Default(), riverClient))
 	httpServer := &http.Server{Handler: httpMux}
 
 	httpLis, err := net.Listen("tcp", ":"+httpPort)
 	if err != nil {
 		log.Fatalf("Failed to listen on HTTP port %s: %v", httpPort, err)
 	}
+
+	// --- River UI ----
+	riverEndpoints := riverui.NewEndpoints(riverClient, nil)
+	riverOpts := &riverui.HandlerOpts{
+		Endpoints: riverEndpoints,
+		Prefix:    "/riverui",
+		Logger:    slog.Default(),
+	}
+	riverHandler, err := riverui.NewHandler(riverOpts)
+	if err != nil {
+		log.Fatal(fmt.Errorf("failed to make RiverUI handler"))
+	}
+	// Start the handler to initialize background processes for caching and periodic queries:
+	riverHandler.Start(context.Background())
+	httpMux.Handle("/riverui/", riverHandler)
 
 	// --- gRPC server ---
 	grpcServer := grpc.NewServer()

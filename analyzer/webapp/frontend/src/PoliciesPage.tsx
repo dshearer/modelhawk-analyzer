@@ -9,6 +9,8 @@ export default function PoliciesPage() {
   const navigate = useNavigate();
   const [result, setResult] = useState<ListResult<Policy> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [backfillingId, setBackfillingId] = useState<number | null>(null);
+  const [backfillError, setBackfillError] = useState<string | null>(null);
 
   const page = parseInt(searchParams.get('page') || '1');
 
@@ -28,6 +30,18 @@ export default function PoliciesPage() {
     fetchData();
   }, [fetchData]);
 
+  const handleBackfill = async (policyId: number) => {
+    setBackfillError(null);
+    setBackfillingId(policyId);
+    try {
+      await data.backfillPolicy(policyId);
+    } catch {
+      setBackfillError('Failed to enqueue backfill job');
+    } finally {
+      setBackfillingId(null);
+    }
+  };
+
   return (
     <div className="page">
       <div className="page-header">
@@ -38,6 +52,7 @@ export default function PoliciesPage() {
       </div>
 
       {loading && <div className="loading">Loading…</div>}
+      {backfillError && <div className="error-banner">{backfillError}</div>}
 
       {result && (
         <>
@@ -50,6 +65,7 @@ export default function PoliciesPage() {
                 <th>Message Rules</th>
                 <th>Conversation Rules</th>
                 <th>Updated</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -60,10 +76,23 @@ export default function PoliciesPage() {
                   <td>{p.content.message_rules?.length ?? 0}</td>
                   <td>{p.content.conversation_rules?.length ?? 0}</td>
                   <td>{formatDate(p.updated_at)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={backfillingId === p.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleBackfill(p.id);
+                      }}
+                    >
+                      {backfillingId === p.id ? 'Enqueuing…' : 'Backfill'}
+                    </button>
+                  </td>
                 </tr>
               ))}
               {result.items.length === 0 && (
-                <tr><td colSpan={5} className="empty">No policies found</td></tr>
+                <tr><td colSpan={6} className="empty">No policies found</td></tr>
               )}
             </tbody>
           </table>

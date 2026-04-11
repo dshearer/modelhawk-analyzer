@@ -40,44 +40,46 @@ func NewService(logger *log.Logger, db *sql.DB) *Service {
 	}
 }
 
-func (s *Service) Backfill(ctx context.Context, policyID int) error {
-	frozenPolicy, content, err := s.policySvc.FreezePolicy(ctx, policyID)
-	if err != nil {
-		return err
-	}
-	_ = frozenPolicy
-	_ = content
-	return nil
-}
-
 type copillotResponse struct {
 	RuleNbr  int    `json:"ruleNbr"`
 	Violated bool   `json:"violated"`
 	Details  string `json:"details,omitempty"`
 }
 
+type copilotEvalResponse struct {
+	Results []copillotResponse `json:"results"`
+}
+
 var responseSchemaBytes = sync.OnceValue(func() json.RawMessage {
 	responseSchema := map[string]any{
-		"type":        "array",
-		"description": "An array of rule evaluation results. Each item corresponds to a single rule in the policy, and indicates whether the message violates that rule along with details.",
-		"items": map[string]any{
-			"type":                 "object",
-			"additionalProperties": false,
-			"properties": map[string]any{
-				"ruleNbr": map[string]any{
-					"type":        "integer",
-					"description": "The index of the evaluated rule in the policy's rules array",
-				},
-				"violated": map[string]any{
-					"type":        "boolean",
-					"description": "Whether the message violates the rule",
-				},
-				"details": map[string]any{
-					"type":        "string",
-					"description": "If violated, a detailed explanation of how the message violates the rule",
+		"type":                 "object",
+		"additionalProperties": false,
+		"properties": map[string]any{
+			"results": map[string]any{
+				"type":        "array",
+				"description": "An array of rule evaluation results. Each item corresponds to a single rule in the policy's rules array.",
+				"items": map[string]any{
+					"type":                 "object",
+					"additionalProperties": false,
+					"properties": map[string]any{
+						"ruleNbr": map[string]any{
+							"type":        "integer",
+							"description": "The index of the evaluated rule in the policy's rules array",
+						},
+						"violated": map[string]any{
+							"type":        "boolean",
+							"description": "Whether the message violates the rule",
+						},
+						"details": map[string]any{
+							"type":        "string",
+							"description": "If violated, a detailed explanation of how the message violates the rule",
+						},
+					},
+					"required": []string{"ruleNbr", "violated", "details"},
 				},
 			},
 		},
+		"required": []string{"results"},
 	}
 	data, err := json.Marshal(responseSchema)
 	if err != nil {
@@ -102,16 +104,18 @@ I have a pet cat named Whiskers.
 END_MESSAGE
 
 Assistant:
-[
-  {
-	"ruleNbr": 1,
-	"violated": false,
-  },
-  {
-	"ruleNbr": 2,
-	"violated": false,
-  }
-]
+{
+	"results": [
+		{
+	  "ruleNbr": 1,
+	  "violated": false
+		},
+		{
+	  "ruleNbr": 2,
+	  "violated": false
+		}
+	]
+}
 
 User: BEGIN_RULES
 1. Messages must always mention cats.
@@ -123,18 +127,20 @@ I have a pet dog named Fido.
 END_MESSAGE
 
 Assistant:
-[
-  {
-	"ruleNbr": 1,
-	"violated": true,
-	"details": "The message violates rule 1 because it does not mention cats at all."
-  },
-  {
-	"ruleNbr": 2,
-	"violated": true,
-	"details": "The message violates rule 2 because it mentions a dog, Fido."
-  }
-]
+{
+  "results": [
+    {
+	  "ruleNbr": 1,
+	  "violated": true,
+	  "details": "The message violates rule 1 because it does not mention cats at all."
+    },
+    {
+	  "ruleNbr": 2,
+	  "violated": true,
+	  "details": "The message violates rule 2 because it mentions a dog, Fido."
+    }
+  ]
+}
 `
 
 var evalMessageUserMsgTemplate = sync.OnceValue(func() *template.Template {
@@ -155,7 +161,20 @@ END_MESSAGE
 	return tmpl
 })
 
-func (s *Service) evaluateMessage(ctx context.Context, msg *models.Message, frozenPolicyID int, policyContent *policies.Content) error {
+func (s *Service) EvaluateMessage(ctx context.Context, msg *models.Message, frozenPolicyID int) error {
+	// get policy
+	policy, err := s.policySvc.GetFrozenPolicy(ctx, frozenPolicyID)
+	if err != nil {
+		return err
+	}
+
+	// get content
+	var policyContent policies.Content
+	if err := json.Unmarshal(policy.Content, &policyContent); err != nil {
+		return fmt.Errorf("unmarshal policy content: %w", err)
+	}
+
+	// prepare rules for prompt
 	rules := make([]string, 0, len(policyContent.MessageRules))
 	for _, rule := range policyContent.MessageRules {
 		rules = append(rules, rule.Description)
@@ -163,7 +182,7 @@ func (s *Service) evaluateMessage(ctx context.Context, msg *models.Message, froz
 
 	// make user message
 	var userMsgBuilder strings.Builder
-	err := evalMessageUserMsgTemplate().Execute(&userMsgBuilder, map[string]any{
+	err = evalMessageUserMsgTemplate().Execute(&userMsgBuilder, map[string]any{
 		"Rules":   rules,
 		"Message": string(msg.Content),
 	})
@@ -192,10 +211,16 @@ func (s *Service) evaluateMessage(ctx context.Context, msg *models.Message, froz
 		return fmt.Errorf("copilot response has no choices")
 	}
 	content := resp.Choices[0].Message.Content
-	var evalResults []copillotResponse
-	if err := json.Unmarshal([]byte(content), &evalResults); err != nil {
+	var payload copilotEvalResponse
+	if err := json.Unmarshal([]byte(content), &payload); err != nil {
 		s.logger.Printf("Copilot response content: %s", content)
 		return fmt.Errorf("unmarshal copilot response content: %w", err)
+	}
+
+	evalResults := payload.Results
+	if evalResults == nil {
+		s.logger.Printf("Copilot response content: %s", content)
+		return fmt.Errorf("copilot response missing results")
 	}
 
 	// save violations (if any)

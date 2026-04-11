@@ -7,15 +7,20 @@ import (
 	"log"
 	"net/http"
 	"strings"
+
+	"github.com/riverqueue/river"
 )
 
 //go:embed frontend/dist/*
 var frontendFS embed.FS
 
 // Handler returns an http.Handler that serves the webapp (API + SPA).
-func Handler(db *sql.DB, logger *log.Logger) http.Handler {
+func Handler(db *sql.DB, logger *log.Logger, riverClient *river.Client[*sql.Tx]) http.Handler {
 	mux := http.NewServeMux()
-	data := NewDataHandler(db, logger)
+	data, err := NewDataHandler(db, logger, riverClient)
+	if err != nil {
+		logger.Fatalf("failed to create data handler: %v", err)
+	}
 
 	// Data routes (public)
 	mux.HandleFunc("GET /api/responses", data.ListResponses)
@@ -32,6 +37,7 @@ func Handler(db *sql.DB, logger *log.Logger) http.Handler {
 	mux.HandleFunc("POST /api/policies", data.CreatePolicy)
 	mux.HandleFunc("PUT /api/policies/{id}", data.UpdatePolicy)
 	mux.HandleFunc("DELETE /api/policies/{id}", data.DeletePolicy)
+	mux.HandleFunc("POST /api/policies/{id}/backfill", data.EnqueueBackfill)
 
 	// Serve embedded SPA frontend
 	distFS, err := fs.Sub(frontendFS, "frontend/dist")

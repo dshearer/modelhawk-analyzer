@@ -5,15 +5,20 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"github.com/dylan/modelhawk-analyzer/analyzer/mainhelpers"
+	mhworkers "github.com/dylan/modelhawk-analyzer/analyzer/workers"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverdatabasesql"
+	"github.com/riverqueue/river/riverlog"
+	"github.com/riverqueue/river/rivertype"
 )
 
 type App struct {
@@ -34,15 +39,22 @@ func (a *App) Initialize() error {
 	a.logger.Println("Successfully connected to database")
 	
 	// make River client
+	backfillWorker := mhworkers.NewBackfillWorker(a.logger, db)
 	workers := river.NewWorkers()
+	river.AddWorker(workers, backfillWorker)
 	riverClient, err := river.NewClient(riverdatabasesql.New(a.DB), &river.Config{
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 100},
 		},
 		Workers: workers,
+		Middleware: []rivertype.Middleware{
+			riverlog.NewMiddleware(func(w io.Writer) slog.Handler {
+				return slog.NewJSONHandler(w, nil)
+			}, nil),
+		},
 	})
 	if err != nil {
-		return fmt.Errorf("failed to create River client: %w", err)
+		return fmt.Errorf("failed 2 to create River client: %w", err)
 	}
 	a.River = riverClient
 	a.logger.Println("Successfully created River client")

@@ -43,7 +43,7 @@ func TestClientChat_FallsBackToV1Path(t *testing.T) {
 		calls = append(calls, r.URL.Path)
 		switch r.URL.Path {
 		case "/chat/completions":
-			http.Error(w, `{"error":"bad path"}`, http.StatusBadRequest)
+			http.Error(w, `{"error":"bad path"}`, http.StatusNotFound)
 		case "/v1/chat/completions":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(ChatResponse{
@@ -104,9 +104,77 @@ func TestClientChat_ReturnsDetailedErrorWhenBothFail(t *testing.T) {
 
 	_, err := client.Chat(context.Background(), conv)
 	require.Error(t, err)
-	assert.ErrorContains(t, err, "/v1/chat/completions")
+	assert.ErrorContains(t, err, "/chat/completions")
 	assert.ErrorContains(t, err, "http 400")
 	assert.ErrorContains(t, err, "invalid request")
+}
+
+func TestClientChat_DoesNotRetryOnNonPathErrors(t *testing.T) {
+	t.Parallel()
+
+	calls := make([]string, 0, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls = append(calls, r.URL.Path)
+		http.Error(w, `{"error":"bad request"}`, http.StatusBadRequest)
+	}))
+	defer server.Close()
+
+	client := &Client{
+		httpClient: server.Client(),
+		model:      "gpt-4o",
+		resolveToken: func(context.Context, ResolveOptions) (*StoredToken, error) {
+			return &StoredToken{RuntimeToken: "rtok", BaseURL: server.URL}, nil
+		},
+	}
+
+	conv := NewConversation()
+	conv.AddUserMessage("hi")
+
+	_, err := client.Chat(context.Background(), conv)
+	require.Error(t, err)
+	assert.Len(t, calls, 1)
+	assert.Equal(t, "/chat/completions", calls[0])
+}
+
+func TestClientChat_BaseURLAlreadyVersioned(t *testing.T) {
+	t.Parallel()
+
+	calls := make([]string, 0, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls = append(calls, r.URL.Path)
+		require.Equal(t, "/v1/chat/completions", r.URL.Path)
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(ChatResponse{
+			ID:    "resp_1",
+			Model: "gpt-4o",
+			Choices: []struct {
+				Index   int     `json:"index"`
+				Message Message `json:"message"`
+				Reason  string  `json:"finish_reason"`
+			}{
+				{Index: 0, Message: Message{Role: "assistant", Content: "ok"}, Reason: "stop"},
+			},
+		})
+	}))
+	defer server.Close()
+
+	client := &Client{
+		httpClient: server.Client(),
+		model:      "gpt-4o",
+		resolveToken: func(context.Context, ResolveOptions) (*StoredToken, error) {
+			return &StoredToken{RuntimeToken: "rtok", BaseURL: server.URL + "/v1"}, nil
+		},
+	}
+
+	conv := NewConversation()
+	conv.AddUserMessage("hi")
+
+	resp, err := client.Chat(context.Background(), conv)
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, "ok", resp.Choices[0].Message.Content)
+	require.Len(t, calls, 1)
 }
 
 func TestClientChat_IncludesOutputSchemaResponseFormat(t *testing.T) {
@@ -190,9 +258,9 @@ func TestClientChat_UsesClientResolveOptions(t *testing.T) {
 	defer server.Close()
 
 	client := &Client{
-		httpClient:   server.Client(),
-		model:        "gpt-4o",
-		resolveOpts:  expected,
+		httpClient:  server.Client(),
+		model:       "gpt-4o",
+		resolveOpts: expected,
 		resolveToken: func(_ context.Context, opts ResolveOptions) (*StoredToken, error) {
 			got = opts
 			return &StoredToken{RuntimeToken: "rtok", BaseURL: server.URL}, nil

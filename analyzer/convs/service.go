@@ -105,6 +105,10 @@ func (s *Service) storeMessage(ctx context.Context, app string, msg *pb.Message,
 	return hash, nil
 }
 
+func (s *Service) GetAllMessages(ctx context.Context) ([]*models.Message, error) {
+	return models.Messages().All(ctx, s.db)
+}
+
 func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.Message, resp *pb.Message) error {
 	// store messages
 	var parentSha256 []byte

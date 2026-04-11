@@ -121,4 +121,6 @@ export const data = {
     request<Policy>(`/policies/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deletePolicy: (id: number) =>
     request<void>(`/policies/${id}`, { method: 'DELETE' }),
+  backfillPolicy: (id: number) =>
+    request<void>(`/policies/${id}/backfill`, { method: 'POST' }),
 };

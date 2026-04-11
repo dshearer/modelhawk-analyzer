@@ -17,6 +17,8 @@ import (
 	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 	"github.com/dylan/modelhawk-analyzer/analyzer/policies"
+	"github.com/dylan/modelhawk-analyzer/analyzer/workers"
+	"github.com/riverqueue/river"
 )
 
 // DataHandler serves the REST API for browsing database content.
@@ -25,15 +27,17 @@ type DataHandler struct {
 	logger    *log.Logger
 	convSvc   *convs.Service
 	policySvc *policies.Service
+	riverClient *river.Client[*sql.Tx]
 }
 
-func NewDataHandler(db *sql.DB, logger *log.Logger) *DataHandler {
+func NewDataHandler(db *sql.DB, logger *log.Logger, riverClient *river.Client[*sql.Tx]) (*DataHandler, error) {
 	return &DataHandler{
 		db:        db,
 		logger:    logger,
 		convSvc:   convs.NewService(logger, db),
 		policySvc: policies.NewService(logger, db),
-	}
+		riverClient: riverClient,
+	}, nil
 }
 
 type listResult struct {
@@ -585,4 +589,39 @@ func parsePagination(r *http.Request) (page, perPage int) {
 		perPage = pp
 	}
 	return
+}
+
+func (h *DataHandler) EnqueueBackfill(w http.ResponseWriter, r *http.Request) {
+	policyID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	// freeze policy
+	frozenPolicy, err := h.policySvc.FreezePolicy(r.Context(), policyID)
+	if errors.Is(err, sql.ErrNoRows) {
+		if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+	if err != nil {
+		h.logger.Printf("freeze policy error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	// enqueue backfill job
+	job := workers.BackfillArgs{FrozenPolicyID: frozenPolicy.ID}
+	if _, err := h.riverClient.Insert(r.Context(), job, nil); err != nil {
+		h.logger.Printf("enqueue backfill job error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	h.logger.Println("enqueued backfill job")
+	
+	w.WriteHeader(http.StatusNoContent)
 }
