@@ -12,9 +12,9 @@ import (
 	"time"
 
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
+	"github.com/dylan/modelhawk-analyzer/analyzer/mainhelpers"
 	"github.com/dylan/modelhawk-analyzer/analyzer/protoserver"
 	"github.com/dylan/modelhawk-analyzer/analyzer/webapp"
-	_ "github.com/lib/pq"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -33,43 +33,12 @@ type HealthResponse struct {
 }
 
 func (a *App) Initialize() error {
-	dbHost := getRequiredEnv("DB_HOST")
-	dbPort := getRequiredEnv("DB_PORT")
-	dbUser := getRequiredEnv("DB_USER")
-	dbPassword := getRequiredEnv("DB_PASSWORD")
-	dbName := getRequiredEnv("DB_NAME")
-	dbSSLMode := getEnv("DB_SSLMODE", "disable")
-
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		dbHost, dbPort, dbUser, dbPassword, dbName, dbSSLMode)
-
-	var err error
-	a.DB, err = sql.Open("postgres", connStr)
-	if err != nil {
-		return fmt.Errorf("error opening database: %w", err)
-	}
-
-	// Set connection pool settings
-	a.DB.SetMaxOpenConns(25)
-	a.DB.SetMaxIdleConns(5)
-	a.DB.SetConnMaxLifetime(5 * time.Minute)
-
-	// Wait for database to be ready
-	for i := range 30 {
-		err = a.DB.Ping()
-		if err == nil {
-			break
-		}
-		log.Printf("Waiting for database... (%d/30)", i+1)
-		time.Sleep(2 * time.Second)
-	}
-
+	db, err := mainhelpers.ConnectToDB(log.Default())
 	if err != nil {
 		return fmt.Errorf("database not available: %w", err)
 	}
-
+	a.DB = db
 	log.Println("Successfully connected to database")
-
 	return nil
 }
 
@@ -150,21 +119,6 @@ func (a *App) Run() {
 	}
 }
 
-func getEnv(key, defaultValue string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-	return defaultValue
-}
-
-func getRequiredEnv(key string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-	log.Fatalf("Required environment variable %s is not set", key)
-	return ""
-}
-
 func main() {
 	log.Println("Hello from ModelHawk Analyzer!")
 
@@ -177,4 +131,11 @@ func main() {
 	defer app.DB.Close()
 
 	app.Run()
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
 }

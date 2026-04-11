@@ -18,10 +18,16 @@
         state: directory
         mode: "0755"
 
-    - name: Upload modelhawk analyzer binary
+    - name: Upload modelhawk server binary
       ansible.builtin.copy:
-        src: "{{ modelhawk_binary_local_path }}"
-        dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_binary_name }}"
+        src: "{{ modelhawk_server_binary_local_path }}"
+        dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_server_binary_name }}"
+        mode: "0755"
+
+    - name: Upload modelhawk consumer binary
+      ansible.builtin.copy:
+        src: "{{ modelhawk_consumer_binary_local_path }}"
+        dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_consumer_binary_name }}"
         mode: "0755"
 
     - name: Upload modelhawk CLI binary
@@ -49,34 +55,59 @@
         mode: "0600"
       notify: Restart modelhawk analyzer
 
-    - name: Install systemd unit file
+    - name: Install server systemd unit file
       ansible.builtin.template:
         src: templates/modelhawk-server.service.j2
-        dest: "/etc/systemd/system/{{ modelhawk_service_name }}.service"
+        dest: "/etc/systemd/system/{{ modelhawk_server_service_name }}.service"
+        mode: "0644"
+      notify: Restart modelhawk analyzer
+
+    - name: Install consumer systemd unit file
+      ansible.builtin.template:
+        src: templates/modelhawk-consumer.service.j2
+        dest: "/etc/systemd/system/{{ modelhawk_consumer_service_name }}.service"
         mode: "0644"
       notify: Restart modelhawk analyzer
 
     - name: Run schema migration task set
       ansible.builtin.import_tasks: tasks/db_migration.yml
 
-    - name: Ensure service is enabled
+    - name: Ensure server service is enabled
       ansible.builtin.systemd:
-        name: "{{ modelhawk_service_name }}"
+        name: "{{ modelhawk_server_service_name }}"
         enabled: true
         daemon_reload: true
 
-    - name: Restart service
+    - name: Ensure consumer service is enabled
       ansible.builtin.systemd:
-        name: "{{ modelhawk_service_name }}"
+        name: "{{ modelhawk_consumer_service_name }}"
+        enabled: true
+        daemon_reload: true
+
+    - name: Restart server service
+      ansible.builtin.systemd:
+        name: "{{ modelhawk_server_service_name }}"
         state: restarted
 
-    - name: Print service status header
+    - name: Restart consumer service
+      ansible.builtin.systemd:
+        name: "{{ modelhawk_consumer_service_name }}"
+        state: restarted
+
+    - name: Print server status header
       ansible.builtin.debug:
-        msg: "Service {{ modelhawk_service_name }} deployed"
+        msg: "Service {{ modelhawk_server_service_name }} deployed"
+
+    - name: Print consumer status header
+      ansible.builtin.debug:
+        msg: "Service {{ modelhawk_consumer_service_name }} deployed"
 
   handlers:
     - name: Restart modelhawk analyzer
       ansible.builtin.systemd:
         daemon_reload: true
-        name: "{{ modelhawk_service_name }}"
+        name: "{{ item }}"
         state: restarted
+      loop:
+        - "{{ modelhawk_server_service_name }}"
+        - "{{ modelhawk_consumer_service_name }}"

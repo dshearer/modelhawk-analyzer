@@ -17,5 +17,4 @@ webapp/frontend/node_modules/
 webapp/frontend/dist/
 
 # binaries
-modelhawk-server-linux-amd64
-modelhawk-cli-linux-amd64
+*-linux-amd64

@@ -1,7 +1,7 @@
 MIGRATIONS_DIR := db/migrations
 
 .PHONY: build
-build: server-binary cli-binary
+build: server-binary cli-binary consumer-binary
 
 .PHONY: sqlboiler
 sqlboiler:
@@ -53,7 +53,7 @@ test: frontend
 
 .PHONY: clean
 clean:
-	rm -rf modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 analyzer/webapp/frontend/dist analyzer/webapp/frontend/node_modules
+	rm -rf *-linux-amd64 analyzer/webapp/frontend/dist analyzer/webapp/frontend/node_modules
 
 ###################
 # Sub targets
@@ -70,3 +70,7 @@ server-binary: frontend test
 .PHONY: cli-binary
 cli-binary: test
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-cli-linux-amd64 ./analyzer/cmd/cli
+
+.PHONY: consumer-binary
+consumer-binary: test
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ./modelhawk-consumer-linux-amd64 ./analyzer/cmd/consumer/main.go
