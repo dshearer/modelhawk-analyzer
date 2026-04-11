@@ -90,6 +90,24 @@ export interface Policy {
   updated_at: string;
 }
 
+export interface Violation {
+  id: number;
+  type: 'message' | 'conversation';
+  frozen_policy_id: number;
+  policy_name: string;
+  rule_index: number;
+  description: string;
+  message_sha256?: string;
+  message_app?: string;
+  message_sent_at?: string;
+  message_content?: string;
+  conversation_id?: number;
+  conversation_app?: string;
+  conversation_updated_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Stats {
   response_count: number;
   tool_call_count: number;
@@ -123,4 +141,11 @@ export const data = {
     request<void>(`/policies/${id}`, { method: 'DELETE' }),
   backfillPolicy: (id: number) =>
     request<void>(`/policies/${id}/backfill`, { method: 'POST' }),
+  violations: (params?: Record<string, string> | URLSearchParams) => {
+    const query = params
+      ? (params instanceof URLSearchParams ? params.toString() : new URLSearchParams(params).toString())
+      : '';
+    return request<ListResult<Violation>>(`/violations?${query}`);
+  },
+  violationPolicyNames: () => request<string[]>('/violation-policy-names'),
 };

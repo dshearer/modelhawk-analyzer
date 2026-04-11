@@ -11,6 +11,7 @@ export default function Layout() {
           <NavLink to="/tool-calls">Tool Calls</NavLink>
           <NavLink to="/conversations">Conversations</NavLink>
           <NavLink to="/policies">Policies</NavLink>
+          <NavLink to="/violations">Violations</NavLink>
         </div>
       </nav>
       <main className="content">

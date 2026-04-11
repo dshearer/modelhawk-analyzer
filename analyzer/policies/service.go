@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/aarondl/sqlboiler/v4/boil"
@@ -24,6 +26,30 @@ type Rule struct {
 type Content struct {
 	MessageRules      []Rule `json:"message_rules"`
 	ConversationRules []Rule `json:"conversation_rules"`
+}
+
+type ViolationFilter struct {
+	ViolationType string
+	PolicyNames   []string
+	RuleIndex     int
+}
+
+type ViolationListItem struct {
+	ID                    int        `json:"id"`
+	Type                  string     `json:"type"`
+	FrozenPolicyID        int        `json:"frozen_policy_id"`
+	PolicyName            string     `json:"policy_name"`
+	RuleIndex             int        `json:"rule_index"`
+	Description           string     `json:"description"`
+	MessageSHA256         *string    `json:"message_sha256,omitempty"`
+	MessageApp            *string    `json:"message_app,omitempty"`
+	MessageSentAt         *time.Time `json:"message_sent_at,omitempty"`
+	MessageContent        *string    `json:"message_content,omitempty"`
+	ConversationID        *int       `json:"conversation_id,omitempty"`
+	ConversationApp       *string    `json:"conversation_app,omitempty"`
+	ConversationUpdatedAt *time.Time `json:"conversation_updated_at,omitempty"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
 type Service struct {
@@ -124,6 +150,279 @@ func (s *Service) Delete(ctx context.Context, id int) error {
 		return sql.ErrNoRows
 	}
 	return nil
+}
+
+func normalizePolicyNames(raw []string) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	seen := make(map[string]struct{}, len(raw))
+	result := make([]string, 0, len(raw))
+	for _, name := range raw {
+		trimmed := strings.TrimSpace(name)
+		if trimmed == "" {
+			continue
+		}
+		if _, exists := seen[trimmed]; exists {
+			continue
+		}
+		seen[trimmed] = struct{}{}
+		result = append(result, trimmed)
+	}
+
+	return result
+}
+
+func buildViolationWhereClause(
+	ruleAlias, policyAlias, rowType, violationType string,
+	policyNames []string,
+	ruleIndex int,
+	addArg func(any) string,
+) string {
+	where := " WHERE 1=1"
+
+	if len(policyNames) > 0 {
+		placeholders := make([]string, 0, len(policyNames))
+		for _, name := range policyNames {
+			placeholders = append(placeholders, addArg(name))
+		}
+		where += " AND " + policyAlias + "." + models.FrozenPolicyColumns.PolicyName + " IN (" + strings.Join(placeholders, ", ") + ")"
+	}
+
+	if violationType != "" && violationType != rowType {
+		where += " AND FALSE"
+	}
+
+	if ruleIndex >= 0 {
+		where += " AND " + ruleAlias + "." + models.MessageRuleViolationColumns.RuleIndex + " = " + addArg(ruleIndex)
+	}
+
+	return where
+}
+
+func (s *Service) ListViolationPolicyNames(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(
+		ctx,
+		"SELECT DISTINCT fp."+models.FrozenPolicyColumns.PolicyName+" FROM "+models.TableNames.FrozenPolicy+" fp"+
+			" JOIN ("+
+			" SELECT "+models.MessageRuleViolationColumns.FrozenPolicyID+" AS frozen_policy_id FROM "+models.TableNames.MessageRuleViolation+
+			" UNION"+
+			" SELECT "+models.ConversationRuleViolationColumns.FrozenPolicyID+" AS frozen_policy_id FROM "+models.TableNames.ConversationRuleViolation+
+			") v ON v.frozen_policy_id = fp."+models.FrozenPolicyColumns.ID+
+			" ORDER BY fp."+models.FrozenPolicyColumns.PolicyName,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list violation policy names: %w", err)
+	}
+	defer rows.Close()
+
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, fmt.Errorf("scan violation policy name: %w", err)
+		}
+		names = append(names, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate violation policy names: %w", err)
+	}
+	if names == nil {
+		names = []string{}
+	}
+
+	return names, nil
+}
+
+func (s *Service) ListViolations(ctx context.Context, page, perPage int, filter ViolationFilter) ([]ViolationListItem, int64, error) {
+	policyNames := normalizePolicyNames(filter.PolicyNames)
+	ruleIndex := filter.RuleIndex
+	if ruleIndex < -1 {
+		ruleIndex = -1
+	}
+	offset := (page - 1) * perPage
+
+	countArgs := make([]any, 0, len(policyNames)+1)
+	addCountArg := func(v any) string {
+		countArgs = append(countArgs, v)
+		return "$" + strconv.Itoa(len(countArgs))
+	}
+	countMessageWhere := buildViolationWhereClause("mrv", "fp", "message", filter.ViolationType, policyNames, ruleIndex, addCountArg)
+	countConversationWhere := buildViolationWhereClause("crv", "fp", "conversation", filter.ViolationType, policyNames, ruleIndex, addCountArg)
+
+	countQuery := `
+SELECT
+  (
+    SELECT COUNT(*)
+    FROM ` + models.TableNames.MessageRuleViolation + ` mrv
+    JOIN ` + models.TableNames.FrozenPolicy + ` fp ON fp.id = mrv.frozen_policy_id
+		` + countMessageWhere + `
+  )
+  +
+  (
+    SELECT COUNT(*)
+    FROM ` + models.TableNames.ConversationRuleViolation + ` crv
+    JOIN ` + models.TableNames.FrozenPolicy + ` fp ON fp.id = crv.frozen_policy_id
+		` + countConversationWhere + `
+  )
+`
+
+	var total int64
+	if err := s.db.QueryRowContext(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count violations: %w", err)
+	}
+
+	listArgs := make([]any, 0, len(policyNames)+3)
+	addListArg := func(v any) string {
+		listArgs = append(listArgs, v)
+		return "$" + strconv.Itoa(len(listArgs))
+	}
+	listMessageWhere := buildViolationWhereClause("mrv", "fp", "message", filter.ViolationType, policyNames, ruleIndex, addListArg)
+	listConversationWhere := buildViolationWhereClause("crv", "fp", "conversation", filter.ViolationType, policyNames, ruleIndex, addListArg)
+
+	limitPlaceholder := addListArg(perPage)
+	offsetPlaceholder := addListArg(offset)
+
+	listQuery := `
+SELECT
+  id,
+  violation_type,
+  frozen_policy_id,
+  policy_name,
+  rule_index,
+  description,
+  message_sha256,
+	message_app,
+	message_sent_at,
+	message_content,
+  conversation_id,
+	conversation_app,
+	conversation_updated_at,
+  created_at,
+  updated_at
+FROM (
+  SELECT
+    mrv.id,
+    'message' AS violation_type,
+    mrv.frozen_policy_id,
+    fp.policy_name,
+    mrv.rule_index,
+    mrv.description,
+    encode(mrv.message_sha256, 'hex') AS message_sha256,
+		m.app AS message_app,
+		m.sent_at AS message_sent_at,
+		m.content::text AS message_content,
+    NULL::int AS conversation_id,
+		NULL::text AS conversation_app,
+		NULL::timestamptz AS conversation_updated_at,
+    mrv.created_at,
+    mrv.updated_at
+  FROM ` + models.TableNames.MessageRuleViolation + ` mrv
+	LEFT JOIN ` + models.TableNames.Messages + ` m ON m.sha256 = mrv.message_sha256
+  JOIN ` + models.TableNames.FrozenPolicy + ` fp ON fp.id = mrv.frozen_policy_id
+	` + listMessageWhere + `
+
+  UNION ALL
+
+  SELECT
+    crv.id,
+    'conversation' AS violation_type,
+    crv.frozen_policy_id,
+    fp.policy_name,
+    crv.rule_index,
+    crv.description,
+    NULL::text AS message_sha256,
+		NULL::text AS message_app,
+		NULL::timestamptz AS message_sent_at,
+		NULL::text AS message_content,
+    crv.conversation_id,
+		c.app AS conversation_app,
+		c.updated_at AS conversation_updated_at,
+    crv.created_at,
+    crv.updated_at
+  FROM ` + models.TableNames.ConversationRuleViolation + ` crv
+	JOIN ` + models.TableNames.Conversations + ` c ON c.id = crv.conversation_id
+  JOIN ` + models.TableNames.FrozenPolicy + ` fp ON fp.id = crv.frozen_policy_id
+	` + listConversationWhere + `
+) v
+ORDER BY created_at DESC, id DESC
+LIMIT ` + limitPlaceholder + ` OFFSET ` + offsetPlaceholder + `
+`
+
+	rows, err := s.db.QueryContext(ctx, listQuery, listArgs...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list violations: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]ViolationListItem, 0, perPage)
+	for rows.Next() {
+		var item ViolationListItem
+		var messageSHA sql.NullString
+		var messageApp sql.NullString
+		var messageSentAt sql.NullTime
+		var messageContent sql.NullString
+		var conversationID sql.NullInt64
+		var conversationApp sql.NullString
+		var conversationUpdatedAt sql.NullTime
+
+		if err := rows.Scan(
+			&item.ID,
+			&item.Type,
+			&item.FrozenPolicyID,
+			&item.PolicyName,
+			&item.RuleIndex,
+			&item.Description,
+			&messageSHA,
+			&messageApp,
+			&messageSentAt,
+			&messageContent,
+			&conversationID,
+			&conversationApp,
+			&conversationUpdatedAt,
+			&item.CreatedAt,
+			&item.UpdatedAt,
+		); err != nil {
+			return nil, 0, fmt.Errorf("scan violation row: %w", err)
+		}
+
+		if messageSHA.Valid {
+			v := messageSHA.String
+			item.MessageSHA256 = &v
+		}
+		if messageApp.Valid {
+			v := messageApp.String
+			item.MessageApp = &v
+		}
+		if messageSentAt.Valid {
+			v := messageSentAt.Time
+			item.MessageSentAt = &v
+		}
+		if messageContent.Valid {
+			v := messageContent.String
+			item.MessageContent = &v
+		}
+		if conversationID.Valid {
+			v := int(conversationID.Int64)
+			item.ConversationID = &v
+		}
+		if conversationApp.Valid {
+			v := conversationApp.String
+			item.ConversationApp = &v
+		}
+		if conversationUpdatedAt.Valid {
+			v := conversationUpdatedAt.Time
+			item.ConversationUpdatedAt = &v
+		}
+
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate violation rows: %w", err)
+	}
+
+	return items, total, nil
 }
 
 func hashPolicy(policyID int, content Content) ([]byte, error) {

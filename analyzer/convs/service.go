@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
@@ -21,6 +22,11 @@ import (
 type Service struct {
 	logger *log.Logger
 	db     *sql.DB
+}
+
+type ConversationListItem struct {
+	ID                int        `json:"id"`
+	LastMessageSentAt *time.Time `json:"last_message_sent_at"`
 }
 
 func NewService(logger *log.Logger, db *sql.DB) *Service {
@@ -107,6 +113,50 @@ func (s *Service) storeMessage(ctx context.Context, app string, msg *pb.Message,
 
 func (s *Service) GetAllMessages(ctx context.Context) ([]*models.Message, error) {
 	return models.Messages().All(ctx, s.db)
+}
+
+func (s *Service) List(ctx context.Context, page, perPage int) ([]ConversationListItem, int64, error) {
+	offset := (page - 1) * perPage
+
+	total, err := models.Conversations().Count(ctx, s.db)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count conversations: %w", err)
+	}
+
+	query := "SELECT c." + models.ConversationColumns.ID + ", m." + models.MessageColumns.SentAt +
+		" FROM " + models.TableNames.Conversations + " c" +
+		" LEFT JOIN " + models.TableNames.Messages + " m" +
+		" ON c." + models.ConversationColumns.LatestMessageSha256 + " = m." + models.MessageColumns.Sha256 +
+		" ORDER BY m." + models.MessageColumns.SentAt + " DESC" +
+		" LIMIT $1 OFFSET $2"
+
+	rows, err := s.db.QueryContext(ctx, query, perPage, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list conversations: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]ConversationListItem, 0, perPage)
+	for rows.Next() {
+		var item ConversationListItem
+		var sentAt sql.NullTime
+		if err := rows.Scan(&item.ID, &sentAt); err != nil {
+			return nil, 0, fmt.Errorf("scan conversation row: %w", err)
+		}
+		if sentAt.Valid {
+			t := sentAt.Time
+			item.LastMessageSentAt = &t
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate conversation rows: %w", err)
+	}
+	if items == nil {
+		items = []ConversationListItem{}
+	}
+
+	return items, total, nil
 }
 
 func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.Message, resp *pb.Message) error {

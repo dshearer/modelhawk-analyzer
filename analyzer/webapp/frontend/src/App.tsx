@@ -9,6 +9,7 @@ import ConversationsPage from './ConversationsPage';
 import ConversationDetailPage from './ConversationDetailPage';
 import PoliciesPage from './PoliciesPage';
 import PolicyDetailPage from './PolicyDetailPage';
+import ViolationsPage from './ViolationsPage';
 import './index.css';
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/conversations/:id" element={<ConversationDetailPage />} />
           <Route path="/policies" element={<PoliciesPage />} />
           <Route path="/policies/:id" element={<PolicyDetailPage />} />
+          <Route path="/violations" element={<ViolationsPage />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Route>
       </Routes>

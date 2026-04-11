@@ -1,7 +1,6 @@
 package webapp
 
 import (
-	"context"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -23,19 +22,19 @@ import (
 
 // DataHandler serves the REST API for browsing database content.
 type DataHandler struct {
-	db        *sql.DB
-	logger    *log.Logger
-	convSvc   *convs.Service
-	policySvc *policies.Service
+	db          *sql.DB
+	logger      *log.Logger
+	convSvc     *convs.Service
+	policySvc   *policies.Service
 	riverClient *river.Client[*sql.Tx]
 }
 
 func NewDataHandler(db *sql.DB, logger *log.Logger, riverClient *river.Client[*sql.Tx]) (*DataHandler, error) {
 	return &DataHandler{
-		db:        db,
-		logger:    logger,
-		convSvc:   convs.NewService(logger, db),
-		policySvc: policies.NewService(logger, db),
+		db:          db,
+		logger:      logger,
+		convSvc:     convs.NewService(logger, db),
+		policySvc:   policies.NewService(logger, db),
 		riverClient: riverClient,
 	}, nil
 }
@@ -270,19 +269,25 @@ func (h *DataHandler) ListToolNames(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ListConversations returns a paginated, filterable list of conversations.
-func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) {
-	page, perPage := parsePagination(r)
-	offset := (page - 1) * perPage
-
-	total, err := models.Conversations().Count(r.Context(), h.db)
+// ListViolationPolicyNames returns distinct policy names available in violations.
+func (h *DataHandler) ListViolationPolicyNames(w http.ResponseWriter, r *http.Request) {
+	names, err := h.policySvc.ListViolationPolicyNames(r.Context())
 	if err != nil {
-		h.logger.Printf("count conversations error: %v", err)
+		h.logger.Printf("list violation policy names error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
-	items, err := h.listConversations(r.Context(), perPage, offset)
+	if err := writeJSON(w, http.StatusOK, names); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
+// ListConversations returns a paginated, filterable list of conversations.
+func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) {
+	page, perPage := parsePagination(r)
+
+	items, total, err := h.convSvc.List(r.Context(), page, perPage)
 	if err != nil {
 		h.logger.Printf("list conversations error: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -298,50 +303,6 @@ func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) 
 	}); err != nil {
 		h.logger.Printf("write json error: %v", err)
 	}
-}
-
-type conversationWithLastMessage struct {
-	ID                int        `json:"id"`
-	LastMessageSentAt *time.Time `json:"last_message_sent_at"`
-}
-
-func (h *DataHandler) listConversations(ctx context.Context, perPage, offset int) ([]conversationWithLastMessage, error) {
-	query := "SELECT c." + models.ConversationColumns.ID + ", m." + models.MessageColumns.SentAt +
-		" FROM " + models.TableNames.Conversations + " c" +
-		" LEFT JOIN " + models.TableNames.Messages + " m" +
-		" ON c." + models.ConversationColumns.LatestMessageSha256 + " = m." + models.MessageColumns.Sha256 +
-		" ORDER BY m." + models.MessageColumns.SentAt + " DESC" +
-		" LIMIT $1 OFFSET $2"
-
-	rows, err := h.db.QueryContext(ctx, query, perPage, offset)
-	if err != nil {
-		h.logger.Printf("list conversations error: %v", err)
-		return nil, err
-	}
-	defer rows.Close()
-
-	items := make([]conversationWithLastMessage, 0, perPage)
-	for rows.Next() {
-		var item conversationWithLastMessage
-		var sentAt sql.NullTime
-		if err := rows.Scan(&item.ID, &sentAt); err != nil {
-			h.logger.Printf("scan conversation row error: %v", err)
-			continue
-		}
-		if sentAt.Valid {
-			t := sentAt.Time
-			item.LastMessageSentAt = &t
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		h.logger.Printf("iterate conversation rows error: %v", err)
-		return nil, err
-	}
-	if items == nil {
-		items = []conversationWithLastMessage{}
-	}
-	return items, nil
 }
 
 func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
@@ -430,7 +391,7 @@ func (h *DataHandler) Stats(w http.ResponseWriter, r *http.Request) {
 }
 
 type policyRequest struct {
-	Name    string          `json:"name"`
+	Name    string           `json:"name"`
 	Content policies.Content `json:"content"`
 }
 
@@ -579,6 +540,68 @@ func (h *DataHandler) DeletePolicy(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func parseViolationType(v string) (string, bool) {
+	if v == "" || v == "message" || v == "conversation" {
+		return v, true
+	}
+	return "", false
+}
+
+func parseRuleIndex(v string) (int, bool) {
+	if v == "" {
+		return -1, true
+	}
+	parsed, err := strconv.Atoi(v)
+	if err != nil || parsed < 0 {
+		return -1, false
+	}
+	return parsed, true
+}
+
+// ListViolations returns a paginated list of message and conversation rule violations.
+func (h *DataHandler) ListViolations(w http.ResponseWriter, r *http.Request) {
+	page, perPage := parsePagination(r)
+
+	violationType, ok := parseViolationType(r.URL.Query().Get("type"))
+	if !ok {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid type"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	policyNames := r.URL.Query()["policy_name"]
+
+	ruleIndex, ok := parseRuleIndex(r.URL.Query().Get("rule_index"))
+	if !ok {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid rule_index"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+
+	items, total, err := h.policySvc.ListViolations(r.Context(), page, perPage, policies.ViolationFilter{
+		ViolationType: violationType,
+		PolicyNames:   policyNames,
+		RuleIndex:     ruleIndex,
+	})
+	if err != nil {
+		h.logger.Printf("list violations error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writeJSON(w, http.StatusOK, listResult{
+		Items:      items,
+		Total:      total,
+		Page:       page,
+		PerPage:    perPage,
+		TotalPages: int(math.Ceil(float64(total) / float64(perPage))),
+	}); err != nil {
+		h.logger.Printf("write json error: %v", err)
+	}
+}
+
 func parsePagination(r *http.Request) (page, perPage int) {
 	page = 1
 	perPage = 50
@@ -622,6 +645,6 @@ func (h *DataHandler) EnqueueBackfill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.logger.Println("enqueued backfill job")
-	
+
 	w.WriteHeader(http.StatusNoContent)
 }

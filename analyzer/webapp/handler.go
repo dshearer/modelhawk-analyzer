@@ -38,6 +38,8 @@ func Handler(db *sql.DB, logger *log.Logger, riverClient *river.Client[*sql.Tx])
 	mux.HandleFunc("PUT /api/policies/{id}", data.UpdatePolicy)
 	mux.HandleFunc("DELETE /api/policies/{id}", data.DeletePolicy)
 	mux.HandleFunc("POST /api/policies/{id}/backfill", data.EnqueueBackfill)
+	mux.HandleFunc("GET /api/violations", data.ListViolations)
+	mux.HandleFunc("GET /api/violation-policy-names", data.ListViolationPolicyNames)
 
 	// Serve embedded SPA frontend
 	distFS, err := fs.Sub(frontendFS, "frontend/dist")
