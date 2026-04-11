@@ -2,12 +2,36 @@ package copilot
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestNewClient_Defaults(t *testing.T) {
+	t.Parallel()
+
+	client := NewClient((*sql.DB)(nil))
+	require.NotNil(t, client)
+	require.NotNil(t, client.httpClient)
+	assert.Equal(t, 60*time.Second, client.httpClient.Timeout)
+	assert.Equal(t, "gpt-4o", client.model)
+}
+
+func TestNewClient_OptionsOverrideDefaults(t *testing.T) {
+	t.Parallel()
+
+	hc := &http.Client{Timeout: 5 * time.Second}
+	client := NewClient((*sql.DB)(nil), WithHTTPClient(hc), WithModel("gpt-4.1"))
+
+	assert.Same(t, hc, client.httpClient)
+	assert.Equal(t, "gpt-4.1", client.model)
+}
 
 func TestClientChat_FallsBackToV1Path(t *testing.T) {
 	t.Parallel()
@@ -49,18 +73,12 @@ func TestClientChat_FallsBackToV1Path(t *testing.T) {
 	conv.AddUserMessage("hi")
 
 	resp, err := client.Chat(context.Background(), ResolveOptions{}, conv)
-	if err != nil {
-		t.Fatalf("expected success, got error: %v", err)
-	}
-	if got := resp.Choices[0].Message.Content; got != "hello" {
-		t.Fatalf("unexpected content: %q", got)
-	}
-	if len(calls) != 2 {
-		t.Fatalf("expected 2 calls, got %d (%v)", len(calls), calls)
-	}
-	if calls[0] != "/chat/completions" || calls[1] != "/v1/chat/completions" {
-		t.Fatalf("unexpected path order: %v", calls)
-	}
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	require.Len(t, resp.Choices, 1)
+	assert.Equal(t, "hello", resp.Choices[0].Message.Content)
+	require.Len(t, calls, 2)
+	assert.Equal(t, []string{"/chat/completions", "/v1/chat/completions"}, calls)
 }
 
 func TestClientChat_ReturnsDetailedErrorWhenBothFail(t *testing.T) {
@@ -83,17 +101,8 @@ func TestClientChat_ReturnsDetailedErrorWhenBothFail(t *testing.T) {
 	conv.AddUserMessage("hi")
 
 	_, err := client.Chat(context.Background(), ResolveOptions{}, conv)
-	if err == nil {
-		t.Fatal("expected error, got nil")
-	}
-	msg := err.Error()
-	if !strings.Contains(msg, "/v1/chat/completions") {
-		t.Fatalf("expected final attempted path in error, got: %s", msg)
-	}
-	if !strings.Contains(msg, "http 400") {
-		t.Fatalf("expected status code in error, got: %s", msg)
-	}
-	if !strings.Contains(msg, "invalid request") {
-		t.Fatalf("expected body detail in error, got: %s", msg)
-	}
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "/v1/chat/completions")
+	assert.ErrorContains(t, err, "http 400")
+	assert.ErrorContains(t, err, "invalid request")
 }

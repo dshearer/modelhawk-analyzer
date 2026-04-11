@@ -11,7 +11,10 @@ import (
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"github.com/aarondl/sqlboiler/v4/types"
+	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
+	"github.com/dylan/modelhawk-analyzer/analyzer/copilot"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
+	"github.com/dylan/modelhawk-analyzer/analyzer/responses"
 )
 
 // Rule is a single rule inside a policy's content JSON.
@@ -26,12 +29,24 @@ type Content struct {
 }
 
 type Service struct {
+	// params
 	logger *log.Logger
 	db     *sql.DB
+
+	// internal state
+	copilotClient *copilot.Client
+	convSvc       *convs.Service
+	respSvc       *responses.Service
 }
 
 func NewService(logger *log.Logger, db *sql.DB) *Service {
-	return &Service{logger: logger, db: db}
+	return &Service{
+		logger:        logger,
+		db:            db,
+		copilotClient: copilot.NewClient(db),
+		convSvc:       convs.NewService(logger, db),
+		respSvc:       responses.NewService(logger, db),
+	}
 }
 
 func (s *Service) List(ctx context.Context, page, perPage int) (models.PolicySlice, int64, error) {

@@ -63,7 +63,7 @@ func copilotChatCmd(openDB func(*cobra.Command) (*sql.DB, error)) *cobra.Command
 			}
 			defer db.Close()
 
-			client := copilot.NewClient(db, nil, model)
+			client := copilot.NewClient(db, copilot.WithModel(model))
 			answer, err := client.SimpleChat(cmd.Context(), copilot.ResolveOptions{
 				AllowDeviceFlow: true,
 				Stdin:           cmd.InOrStdin(),

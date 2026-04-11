@@ -20,21 +20,42 @@ type Client struct {
 	resolveToken func(context.Context, ResolveOptions) (*StoredToken, error)
 }
 
+// ClientOption configures optional NewClient behavior.
+type ClientOption func(*Client)
+
+// WithHTTPClient overrides the default HTTP client.
+func WithHTTPClient(httpClient *http.Client) ClientOption {
+	return func(c *Client) {
+		if httpClient != nil {
+			c.httpClient = httpClient
+		}
+	}
+}
+
+// WithModel overrides the default model.
+func WithModel(model string) ClientOption {
+	return func(c *Client) {
+		if strings.TrimSpace(model) != "" {
+			c.model = model
+		}
+	}
+}
+
 // NewClient creates a chat client.
-func NewClient(db *sql.DB, httpClient *http.Client, model string) *Client {
-	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 60 * time.Second}
+func NewClient(db *sql.DB, opts ...ClientOption) *Client {
+	client := &Client{
+		httpClient: &http.Client{Timeout: 60 * time.Second},
+		model:      "gpt-4o",
 	}
-	if strings.TrimSpace(model) == "" {
-		model = "gpt-4o"
+	for _, opt := range opts {
+		if opt != nil {
+			opt(client)
+		}
 	}
-	mgr := NewTokenManager(db, httpClient)
-	return &Client{
-		tokens:       mgr,
-		httpClient:   httpClient,
-		model:        model,
-		resolveToken: mgr.Resolve,
-	}
+	mgr := NewTokenManager(db, client.httpClient)
+	client.tokens = mgr
+	client.resolveToken = mgr.Resolve
+	return client
 }
 
 // Chat sends the full conversation to Copilot and returns one response payload.
