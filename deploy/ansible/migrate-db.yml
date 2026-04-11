@@ -1,6 +1,7 @@
 - name: Migrate ModelHawk database
   hosts: modelhawk
   become: true
+  gather_facts: false
   vars:
     modelhawk_migrate_version: "4.18.3"
     modelhawk_migration_target: "{{ modelhawk_migration_target | default('') }}"

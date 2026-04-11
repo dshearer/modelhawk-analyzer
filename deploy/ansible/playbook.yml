@@ -1,9 +1,11 @@
 - name: Deploy ModelHawk
   hosts: modelhawk
   become: true
+  gather_facts: false
   vars:
     modelhawk_env_dir: "{{ modelhawk_env_file | dirname }}"
     modelhawk_migrate_version: "4.18.3"
+    modelhawk_skip_cli_presence_check: true
     modelhawk_db_url: "postgres://{{ modelhawk_env.DB_USER | urlencode }}:{{ modelhawk_env.DB_PASSWORD | urlencode }}@{{ modelhawk_env.DB_HOST }}:{{ modelhawk_env.DB_PORT }}/{{ modelhawk_env.DB_NAME }}?sslmode={{ modelhawk_env.DB_SSLMODE }}"
   tasks:
     - name: Ensure application directory exists
@@ -18,23 +20,41 @@
         state: directory
         mode: "0755"
 
-    - name: Upload modelhawk server binary
-      ansible.builtin.copy:
-        src: "{{ modelhawk_server_binary_local_path }}"
+    - name: Check whether rsync is available
+      ansible.builtin.command: rsync --version
+      register: modelhawk_rsync_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install rsync if missing
+      ansible.builtin.package:
+        name: rsync
+        state: present
+      when: modelhawk_rsync_check.rc != 0
+
+    - name: Upload modelhawk server binary with rsync
+      ansible.posix.synchronize:
+        mode: push
+        src: "{{ playbook_dir }}/../../{{ modelhawk_server_binary_local_path | basename }}"
         dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_server_binary_name }}"
-        mode: "0755"
+        archive: true
+      notify: Restart modelhawk analyzer
 
-    - name: Upload modelhawk consumer binary
-      ansible.builtin.copy:
-        src: "{{ modelhawk_consumer_binary_local_path }}"
+    - name: Upload modelhawk consumer binary with rsync
+      ansible.posix.synchronize:
+        mode: push
+        src: "{{ playbook_dir }}/../../{{ modelhawk_consumer_binary_local_path | basename }}"
         dest: "{{ modelhawk_remote_app_dir }}/{{ modelhawk_consumer_binary_name }}"
-        mode: "0755"
+        archive: true
+      notify: Restart modelhawk analyzer
 
-    - name: Upload modelhawk CLI binary
-      ansible.builtin.copy:
-        src: "{{ modelhawk_cli_binary_local_path }}"
+    - name: Upload modelhawk CLI binary with rsync
+      ansible.posix.synchronize:
+        mode: push
+        src: "{{ playbook_dir }}/../../{{ modelhawk_cli_binary_local_path | basename }}"
         dest: /usr/local/bin/modelhawk-cli
-        mode: "0755"
+        archive: true
+      notify: Restart modelhawk analyzer
 
     - name: Ensure CLI config directory exists
       ansible.builtin.file:
@@ -60,14 +80,18 @@
         src: templates/modelhawk-server.service.j2
         dest: "/etc/systemd/system/{{ modelhawk_server_service_name }}.service"
         mode: "0644"
-      notify: Restart modelhawk analyzer
+      notify:
+        - Reload systemd daemon
+        - Restart modelhawk analyzer
 
     - name: Install consumer systemd unit file
       ansible.builtin.template:
         src: templates/modelhawk-consumer.service.j2
         dest: "/etc/systemd/system/{{ modelhawk_consumer_service_name }}.service"
         mode: "0644"
-      notify: Restart modelhawk analyzer
+      notify:
+        - Reload systemd daemon
+        - Restart modelhawk analyzer
 
     - name: Run schema migration task set
       ansible.builtin.import_tasks: tasks/db_migration.yml
@@ -76,23 +100,13 @@
       ansible.builtin.systemd:
         name: "{{ modelhawk_server_service_name }}"
         enabled: true
-        daemon_reload: true
+        state: started
 
     - name: Ensure consumer service is enabled
       ansible.builtin.systemd:
         name: "{{ modelhawk_consumer_service_name }}"
         enabled: true
-        daemon_reload: true
-
-    - name: Restart server service
-      ansible.builtin.systemd:
-        name: "{{ modelhawk_server_service_name }}"
-        state: restarted
-
-    - name: Restart consumer service
-      ansible.builtin.systemd:
-        name: "{{ modelhawk_consumer_service_name }}"
-        state: restarted
+        state: started
 
     - name: Print server status header
       ansible.builtin.debug:
@@ -103,9 +117,12 @@
         msg: "Service {{ modelhawk_consumer_service_name }} deployed"
 
   handlers:
-    - name: Restart modelhawk analyzer
+    - name: Reload systemd daemon
       ansible.builtin.systemd:
         daemon_reload: true
+
+    - name: Restart modelhawk analyzer
+      ansible.builtin.systemd:
         name: "{{ item }}"
         state: restarted
       loop:

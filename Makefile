@@ -31,7 +31,7 @@ sqlboiler:
 	docker image rm modelhawk-sqlboiler
 
 .PHONY: deploy-analyzer
-deploy-analyzer: deploy-infra modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
+deploy-analyzer: modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
 	cd deploy/ansible && ansible-playbook playbook.yml
 
 .PHONY: migrate-prod-db
