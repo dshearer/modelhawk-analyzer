@@ -611,3 +611,40 @@ func (s *Service) DeleteConversationRuleViolation(ctx context.Context, id int) e
 	}
 	return nil
 }
+
+// ViolationRef identifies a single violation by its type and ID.
+type ViolationRef struct {
+	Type string
+	ID   int
+}
+
+// DeleteViolations deletes a batch of message and/or conversation rule violations.
+func (s *Service) DeleteViolations(ctx context.Context, refs []ViolationRef) error {
+	var messageIDs, conversationIDs []int
+	for _, ref := range refs {
+		switch ref.Type {
+		case "message":
+			messageIDs = append(messageIDs, ref.ID)
+		case "conversation":
+			conversationIDs = append(conversationIDs, ref.ID)
+		}
+	}
+
+	if len(messageIDs) > 0 {
+		if _, err := models.MessageRuleViolations(
+			models.MessageRuleViolationWhere.ID.IN(messageIDs),
+		).DeleteAll(ctx, s.db); err != nil {
+			return fmt.Errorf("delete message rule violations: %w", err)
+		}
+	}
+
+	if len(conversationIDs) > 0 {
+		if _, err := models.ConversationRuleViolations(
+			models.ConversationRuleViolationWhere.ID.IN(conversationIDs),
+		).DeleteAll(ctx, s.db); err != nil {
+			return fmt.Errorf("delete conversation rule violations: %w", err)
+		}
+	}
+
+	return nil
+}

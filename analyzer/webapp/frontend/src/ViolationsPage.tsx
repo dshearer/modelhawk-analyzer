@@ -25,6 +25,8 @@ export default function ViolationsPage() {
   const [policyMenuOpen, setPolicyMenuOpen] = useState(false);
   const [policySearch, setPolicySearch] = useState('');
   const policyMenuRef = useRef<HTMLDetailsElement | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
 
   const page = parseInt(searchParams.get('page') || '1');
   const type = searchParams.get('type') || '';
@@ -34,6 +36,8 @@ export default function ViolationsPage() {
   const filteredPolicyOptions = policyOptions.filter((name) =>
     name.toLowerCase().includes(policySearch.trim().toLowerCase()),
   );
+
+  const selectionKey = (v: Violation) => `${v.type}-${v.id}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -51,6 +55,7 @@ export default function ViolationsPage() {
         const r = await data.violations(params);
         if (!cancelled) {
           setResult(r);
+          setSelected(new Set());
         }
       } catch {
         // handled by auth context
@@ -124,6 +129,61 @@ export default function ViolationsPage() {
     setPolicyFilter(Array.from(next).sort((a, b) => a.localeCompare(b)));
   };
 
+  const toggleRow = (key: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const allVisibleKeys = result?.items.map(selectionKey) ?? [];
+  const allVisibleSelected =
+    allVisibleKeys.length > 0 && allVisibleKeys.every((k) => selected.has(k));
+
+  const toggleAllVisible = () => {
+    if (allVisibleSelected) {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        allVisibleKeys.forEach((k) => next.delete(k));
+        return next;
+      });
+    } else {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        allVisibleKeys.forEach((k) => next.add(k));
+        return next;
+      });
+    }
+  };
+
+  const deleteSelected = async () => {
+    if (selected.size === 0 || deleting) return;
+    setDeleting(true);
+    try {
+      const violations = (result?.items ?? [])
+        .filter((v) => selected.has(selectionKey(v)))
+        .map((v) => ({ id: v.id, type: v.type }));
+      await data.deleteViolations(violations);
+      // Refetch current page
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      if (type) params.set('type', type);
+      if (ruleIndex) params.set('rule_index', ruleIndex);
+      for (const policyName of policyNames) {
+        params.append('policy_name', policyName);
+      }
+      const r = await data.violations(params);
+      setResult(r);
+      setSelected(new Set());
+    } catch {
+      // handled by auth context
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="page">
       <h2>Violations</h2>
@@ -193,9 +253,32 @@ export default function ViolationsPage() {
       {result && (
         <>
           <div className="result-info">{result.total} total results</div>
+
+          {selected.size > 0 && (
+            <div className="selection-actions">
+              <span className="result-info">{selected.size} selected</span>
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                onClick={deleteSelected}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting…' : `Delete ${selected.size} violation${selected.size === 1 ? '' : 's'}`}
+              </button>
+            </div>
+          )}
+
           <table className="data-table">
             <thead>
               <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleAllVisible}
+                    title="Select all visible"
+                  />
+                </th>
                 <th>ID</th>
                 <th>Type</th>
                 <th>Policy</th>
@@ -208,6 +291,13 @@ export default function ViolationsPage() {
             <tbody>
               {result.items.map((v) => (
                 <tr key={`${v.type}-${v.id}`}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(selectionKey(v))}
+                      onChange={() => toggleRow(selectionKey(v))}
+                    />
+                  </td>
                   <td>{v.id}</td>
                   <td>{v.type}</td>
                   <td>{v.policy_name}</td>
@@ -239,7 +329,7 @@ export default function ViolationsPage() {
                 </tr>
               ))}
               {result.items.length === 0 && (
-                <tr><td colSpan={7} className="empty">No violations found</td></tr>
+                <tr><td colSpan={8} className="empty">No violations found</td></tr>
               )}
             </tbody>
           </table>

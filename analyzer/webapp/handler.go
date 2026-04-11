@@ -39,6 +39,7 @@ func Handler(db *sql.DB, logger *log.Logger, riverClient *river.Client[*sql.Tx])
 	mux.HandleFunc("DELETE /api/policies/{id}", data.DeletePolicy)
 	mux.HandleFunc("POST /api/policies/{id}/backfill", data.EnqueueBackfill)
 	mux.HandleFunc("GET /api/violations", data.ListViolations)
+	mux.HandleFunc("DELETE /api/violations", data.DeleteViolations)
 	mux.HandleFunc("GET /api/violation-policy-names", data.ListViolationPolicyNames)
 
 	// Serve embedded SPA frontend

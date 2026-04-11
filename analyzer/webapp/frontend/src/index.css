@@ -550,3 +550,11 @@ body {
 .btn-danger:hover {
   background: rgba(239, 68, 68, 0.1);
 }
+
+/* Selection action bar */
+.selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}

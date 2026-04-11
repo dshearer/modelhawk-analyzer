@@ -614,6 +614,45 @@ func parsePagination(r *http.Request) (page, perPage int) {
 	return
 }
 
+// DeleteViolations deletes a batch of violations by type and ID.
+func (h *DataHandler) DeleteViolations(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Violations []struct {
+			Type string `json:"type"`
+			ID   int    `json:"id"`
+		} `json:"violations"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
+	if len(req.Violations) == 0 {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	refs := make([]policies.ViolationRef, 0, len(req.Violations))
+	for _, v := range req.Violations {
+		if v.Type != "message" && v.Type != "conversation" {
+			if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid violation type: " + v.Type}); err != nil {
+				h.logger.Printf("write json error: %v", err)
+			}
+			return
+		}
+		refs = append(refs, policies.ViolationRef{Type: v.Type, ID: v.ID})
+	}
+
+	if err := h.policySvc.DeleteViolations(r.Context(), refs); err != nil {
+		h.logger.Printf("delete violations error: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *DataHandler) EnqueueBackfill(w http.ResponseWriter, r *http.Request) {
 	policyID, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {

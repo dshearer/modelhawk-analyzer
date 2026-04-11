@@ -147,5 +147,7 @@ export const data = {
       : '';
     return request<ListResult<Violation>>(`/violations?${query}`);
   },
+  deleteViolations: (violations: { id: number; type: string }[]) =>
+    request<void>('/violations', { method: 'DELETE', body: JSON.stringify({ violations }) }),
   violationPolicyNames: () => request<string[]>('/violation-policy-names'),
 };
