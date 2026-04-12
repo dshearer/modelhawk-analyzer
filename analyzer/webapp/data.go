@@ -332,6 +332,7 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	// reformat messages
 	type messageJSON struct {
 		Sha256       string     `json:"sha256"`
+		App          string     `json:"app"`
 		ParentSHA256 *string    `json:"parent_sha256,omitempty"`
 		Content      types.JSON `json:"content"`
 		SentAt       time.Time  `json:"sent_at"`
@@ -344,6 +345,7 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 		}
 		messagesJSON = append(messagesJSON, messageJSON{
 			Sha256:       hex.EncodeToString(m.Sha256),
+			App:          m.App,
 			ParentSHA256: parentSHA,
 			Content:      m.Content,
 			SentAt:       m.SentAt,
