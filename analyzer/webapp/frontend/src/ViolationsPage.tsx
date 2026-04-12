@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { data } from './api';
 import type { ListResult, Violation } from './api';
-import { JsonView, Pagination, formatDate } from './components';
+import { Pagination, formatDate } from './components';
+import { MessageContentView } from './MessageContentView';
 
 function parseJSONText(s: string): unknown {
   try {
@@ -316,7 +317,7 @@ export default function ViolationsPage() {
                         {v.message_app && <div className="result-info">App: {v.message_app}</div>}
                         {v.message_sent_at && <div className="result-info">Sent: {formatDate(v.message_sent_at)}</div>}
                         {v.message_content && (
-                          <JsonView data={parseJSONText(v.message_content)} />
+                          <MessageContentView data={parseJSONText(v.message_content)} />
                         )}
                       </div>
                     )}
