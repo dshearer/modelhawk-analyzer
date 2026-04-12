@@ -2,14 +2,13 @@ package webapp
 
 import (
 	"encoding/json"
-	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
-	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
@@ -37,7 +36,7 @@ func (s *dataTestSuite) SetupTest() {
 }
 
 func (s *dataTestSuite) newHandler() *DataHandler {
-	h, err := NewDataHandler(s.DB, log.New(io.Discard, "", 0), nil)
+	h, err := NewDataHandler(s.DB, log.New(os.Stdout, "", 0), nil)
 	s.Require().NoError(err)
 	return h
 }
@@ -105,27 +104,23 @@ func (s *dataTestSuite) seedViolations() {
 	)))
 
 	conversation := &models.Conversation{
-		App:                 "conv-app",
-		LatestMessageSha256: message1.Sha256,
-		LatestMessageID:     null.Int64From(message1.ID),
+		App:             "conv-app",
+		LatestMessageID: message1.ID,
 	}
 	s.Require().NoError(conversation.Insert(ctx, s.DB, boil.Whitelist(
 		models.ConversationColumns.App,
-		models.ConversationColumns.LatestMessageSha256,
 		models.ConversationColumns.LatestMessageID,
 	)))
 
 	messageViolationA := &models.MessageRuleViolation{
 		FrozenPolicyID: frozenA.ID,
 		RuleIndex:      1,
-		MessageSha256:  message1.Sha256,
-		MessageID:      null.Int64From(message1.ID),
+		MessageID:      message1.ID,
 		Description:    "message violation a",
 	}
 	s.Require().NoError(messageViolationA.Insert(ctx, s.DB, boil.Whitelist(
 		models.MessageRuleViolationColumns.FrozenPolicyID,
 		models.MessageRuleViolationColumns.RuleIndex,
-		models.MessageRuleViolationColumns.MessageSha256,
 		models.MessageRuleViolationColumns.MessageID,
 		models.MessageRuleViolationColumns.Description,
 	)))
@@ -133,14 +128,12 @@ func (s *dataTestSuite) seedViolations() {
 	messageViolationB := &models.MessageRuleViolation{
 		FrozenPolicyID: frozenB.ID,
 		RuleIndex:      2,
-		MessageSha256:  message2.Sha256,
-		MessageID:      null.Int64From(message2.ID),
+		MessageID:      message2.ID,
 		Description:    "message violation b",
 	}
 	s.Require().NoError(messageViolationB.Insert(ctx, s.DB, boil.Whitelist(
 		models.MessageRuleViolationColumns.FrozenPolicyID,
 		models.MessageRuleViolationColumns.RuleIndex,
-		models.MessageRuleViolationColumns.MessageSha256,
 		models.MessageRuleViolationColumns.MessageID,
 		models.MessageRuleViolationColumns.Description,
 	)))
@@ -168,17 +161,17 @@ func (s *dataTestSuite) TestListViolations_FiltersByTypePolicyAndRuleIndex() {
 
 	h.ListViolations(rr, req)
 
-	s.Equal(http.StatusOK, rr.Code)
+	s.Require().Equal(http.StatusOK, rr.Code)
 	var payload struct {
 		Items []policies.ViolationListItem `json:"items"`
 		Total int64                        `json:"total"`
 	}
 	s.Require().NoError(json.NewDecoder(rr.Body).Decode(&payload))
 	s.Require().Len(payload.Items, 1)
-	s.EqualValues(1, payload.Total)
-	s.Equal("message", payload.Items[0].Type)
-	s.Equal("policy-a", payload.Items[0].PolicyName)
-	s.Equal(1, payload.Items[0].RuleIndex)
+	s.Require().EqualValues(1, payload.Total)
+	s.Require().Equal("message", payload.Items[0].Type)
+	s.Require().Equal("policy-a", payload.Items[0].PolicyName)
+	s.Require().Equal(1, payload.Items[0].RuleIndex)
 }
 
 func (s *dataTestSuite) TestListViolations_MultiPolicyFilter() {

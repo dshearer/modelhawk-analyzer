@@ -25,101 +25,84 @@ import (
 
 // Message is an object representing the database table.
 type Message struct {
-	Sha256       []byte     `boil:"sha256" json:"sha256" toml:"sha256" yaml:"sha256"`
-	App          string     `boil:"app" json:"app" toml:"app" yaml:"app"`
-	SentAt       time.Time  `boil:"sent_at" json:"sent_at" toml:"sent_at" yaml:"sent_at"`
-	Content      types.JSON `boil:"content" json:"content" toml:"content" yaml:"content"`
-	ParentSha256 null.Bytes `boil:"parent_sha256" json:"parent_sha256,omitempty" toml:"parent_sha256" yaml:"parent_sha256,omitempty"`
-	CreatedAt    time.Time  `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
-	ID           int64      `boil:"id" json:"id" toml:"id" yaml:"id"`
-	ParentID     null.Int64 `boil:"parent_id" json:"parent_id,omitempty" toml:"parent_id" yaml:"parent_id,omitempty"`
+	ID        int        `boil:"id" json:"id" toml:"id" yaml:"id"`
+	Sha256    []byte     `boil:"sha256" json:"sha256" toml:"sha256" yaml:"sha256"`
+	App       string     `boil:"app" json:"app" toml:"app" yaml:"app"`
+	SentAt    time.Time  `boil:"sent_at" json:"sent_at" toml:"sent_at" yaml:"sent_at"`
+	Content   types.JSON `boil:"content" json:"content" toml:"content" yaml:"content"`
+	ParentID  null.Int   `boil:"parent_id" json:"parent_id,omitempty" toml:"parent_id" yaml:"parent_id,omitempty"`
+	CreatedAt time.Time  `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
 
 	R *messageR `boil:"-" json:"-" toml:"-" yaml:"-"`
 	L messageL  `boil:"-" json:"-" toml:"-" yaml:"-"`
 }
 
 var MessageColumns = struct {
-	Sha256       string
-	App          string
-	SentAt       string
-	Content      string
-	ParentSha256 string
-	CreatedAt    string
-	ID           string
-	ParentID     string
+	ID        string
+	Sha256    string
+	App       string
+	SentAt    string
+	Content   string
+	ParentID  string
+	CreatedAt string
 }{
-	Sha256:       "sha256",
-	App:          "app",
-	SentAt:       "sent_at",
-	Content:      "content",
-	ParentSha256: "parent_sha256",
-	CreatedAt:    "created_at",
-	ID:           "id",
-	ParentID:     "parent_id",
+	ID:        "id",
+	Sha256:    "sha256",
+	App:       "app",
+	SentAt:    "sent_at",
+	Content:   "content",
+	ParentID:  "parent_id",
+	CreatedAt: "created_at",
 }
 
 var MessageTableColumns = struct {
-	Sha256       string
-	App          string
-	SentAt       string
-	Content      string
-	ParentSha256 string
-	CreatedAt    string
-	ID           string
-	ParentID     string
+	ID        string
+	Sha256    string
+	App       string
+	SentAt    string
+	Content   string
+	ParentID  string
+	CreatedAt string
 }{
-	Sha256:       "messages.sha256",
-	App:          "messages.app",
-	SentAt:       "messages.sent_at",
-	Content:      "messages.content",
-	ParentSha256: "messages.parent_sha256",
-	CreatedAt:    "messages.created_at",
-	ID:           "messages.id",
-	ParentID:     "messages.parent_id",
+	ID:        "messages.id",
+	Sha256:    "messages.sha256",
+	App:       "messages.app",
+	SentAt:    "messages.sent_at",
+	Content:   "messages.content",
+	ParentID:  "messages.parent_id",
+	CreatedAt: "messages.created_at",
 }
 
 // Generated where
 
-type whereHelpernull_Bytes struct{ field string }
+type whereHelpernull_Int struct{ field string }
 
-func (w whereHelpernull_Bytes) EQ(x null.Bytes) qm.QueryMod {
+func (w whereHelpernull_Int) EQ(x null.Int) qm.QueryMod {
 	return qmhelper.WhereNullEQ(w.field, false, x)
 }
-func (w whereHelpernull_Bytes) NEQ(x null.Bytes) qm.QueryMod {
+func (w whereHelpernull_Int) NEQ(x null.Int) qm.QueryMod {
 	return qmhelper.WhereNullEQ(w.field, true, x)
 }
-func (w whereHelpernull_Bytes) LT(x null.Bytes) qm.QueryMod {
+func (w whereHelpernull_Int) LT(x null.Int) qm.QueryMod {
 	return qmhelper.Where(w.field, qmhelper.LT, x)
 }
-func (w whereHelpernull_Bytes) LTE(x null.Bytes) qm.QueryMod {
+func (w whereHelpernull_Int) LTE(x null.Int) qm.QueryMod {
 	return qmhelper.Where(w.field, qmhelper.LTE, x)
 }
-func (w whereHelpernull_Bytes) GT(x null.Bytes) qm.QueryMod {
+func (w whereHelpernull_Int) GT(x null.Int) qm.QueryMod {
 	return qmhelper.Where(w.field, qmhelper.GT, x)
 }
-func (w whereHelpernull_Bytes) GTE(x null.Bytes) qm.QueryMod {
+func (w whereHelpernull_Int) GTE(x null.Int) qm.QueryMod {
 	return qmhelper.Where(w.field, qmhelper.GTE, x)
 }
-
-func (w whereHelpernull_Bytes) IsNull() qm.QueryMod    { return qmhelper.WhereIsNull(w.field) }
-func (w whereHelpernull_Bytes) IsNotNull() qm.QueryMod { return qmhelper.WhereIsNotNull(w.field) }
-
-type whereHelperint64 struct{ field string }
-
-func (w whereHelperint64) EQ(x int64) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.EQ, x) }
-func (w whereHelperint64) NEQ(x int64) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.NEQ, x) }
-func (w whereHelperint64) LT(x int64) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.LT, x) }
-func (w whereHelperint64) LTE(x int64) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.LTE, x) }
-func (w whereHelperint64) GT(x int64) qm.QueryMod  { return qmhelper.Where(w.field, qmhelper.GT, x) }
-func (w whereHelperint64) GTE(x int64) qm.QueryMod { return qmhelper.Where(w.field, qmhelper.GTE, x) }
-func (w whereHelperint64) IN(slice []int64) qm.QueryMod {
+func (w whereHelpernull_Int) IN(slice []int) qm.QueryMod {
 	values := make([]interface{}, 0, len(slice))
 	for _, value := range slice {
 		values = append(values, value)
 	}
 	return qm.WhereIn(fmt.Sprintf("%s IN ?", w.field), values...)
 }
-func (w whereHelperint64) NIN(slice []int64) qm.QueryMod {
+func (w whereHelpernull_Int) NIN(slice []int) qm.QueryMod {
 	values := make([]interface{}, 0, len(slice))
 	for _, value := range slice {
 		values = append(values, value)
@@ -127,48 +110,46 @@ func (w whereHelperint64) NIN(slice []int64) qm.QueryMod {
 	return qm.WhereNotIn(fmt.Sprintf("%s NOT IN ?", w.field), values...)
 }
 
+func (w whereHelpernull_Int) IsNull() qm.QueryMod    { return qmhelper.WhereIsNull(w.field) }
+func (w whereHelpernull_Int) IsNotNull() qm.QueryMod { return qmhelper.WhereIsNotNull(w.field) }
+
 var MessageWhere = struct {
-	Sha256       whereHelper__byte
-	App          whereHelperstring
-	SentAt       whereHelpertime_Time
-	Content      whereHelpertypes_JSON
-	ParentSha256 whereHelpernull_Bytes
-	CreatedAt    whereHelpertime_Time
-	ID           whereHelperint64
-	ParentID     whereHelpernull_Int64
+	ID        whereHelperint
+	Sha256    whereHelper__byte
+	App       whereHelperstring
+	SentAt    whereHelpertime_Time
+	Content   whereHelpertypes_JSON
+	ParentID  whereHelpernull_Int
+	CreatedAt whereHelpertime_Time
 }{
-	Sha256:       whereHelper__byte{field: "\"messages\".\"sha256\""},
-	App:          whereHelperstring{field: "\"messages\".\"app\""},
-	SentAt:       whereHelpertime_Time{field: "\"messages\".\"sent_at\""},
-	Content:      whereHelpertypes_JSON{field: "\"messages\".\"content\""},
-	ParentSha256: whereHelpernull_Bytes{field: "\"messages\".\"parent_sha256\""},
-	CreatedAt:    whereHelpertime_Time{field: "\"messages\".\"created_at\""},
-	ID:           whereHelperint64{field: "\"messages\".\"id\""},
-	ParentID:     whereHelpernull_Int64{field: "\"messages\".\"parent_id\""},
+	ID:        whereHelperint{field: "\"messages\".\"id\""},
+	Sha256:    whereHelper__byte{field: "\"messages\".\"sha256\""},
+	App:       whereHelperstring{field: "\"messages\".\"app\""},
+	SentAt:    whereHelpertime_Time{field: "\"messages\".\"sent_at\""},
+	Content:   whereHelpertypes_JSON{field: "\"messages\".\"content\""},
+	ParentID:  whereHelpernull_Int{field: "\"messages\".\"parent_id\""},
+	CreatedAt: whereHelpertime_Time{field: "\"messages\".\"created_at\""},
 }
 
 // MessageRels is where relationship names are stored.
 var MessageRels = struct {
-	Parent                             string
-	LatestMessageConversations         string
-	MessageRuleViolations              string
-	MessageSha256MessageRuleViolations string
-	ParentMessages                     string
+	Parent                     string
+	LatestMessageConversations string
+	MessageRuleViolations      string
+	ParentMessages             string
 }{
-	Parent:                             "Parent",
-	LatestMessageConversations:         "LatestMessageConversations",
-	MessageRuleViolations:              "MessageRuleViolations",
-	MessageSha256MessageRuleViolations: "MessageSha256MessageRuleViolations",
-	ParentMessages:                     "ParentMessages",
+	Parent:                     "Parent",
+	LatestMessageConversations: "LatestMessageConversations",
+	MessageRuleViolations:      "MessageRuleViolations",
+	ParentMessages:             "ParentMessages",
 }
 
 // messageR is where relationships are stored.
 type messageR struct {
-	Parent                             *Message                  `boil:"Parent" json:"Parent" toml:"Parent" yaml:"Parent"`
-	LatestMessageConversations         ConversationSlice         `boil:"LatestMessageConversations" json:"LatestMessageConversations" toml:"LatestMessageConversations" yaml:"LatestMessageConversations"`
-	MessageRuleViolations              MessageRuleViolationSlice `boil:"MessageRuleViolations" json:"MessageRuleViolations" toml:"MessageRuleViolations" yaml:"MessageRuleViolations"`
-	MessageSha256MessageRuleViolations MessageRuleViolationSlice `boil:"MessageSha256MessageRuleViolations" json:"MessageSha256MessageRuleViolations" toml:"MessageSha256MessageRuleViolations" yaml:"MessageSha256MessageRuleViolations"`
-	ParentMessages                     MessageSlice              `boil:"ParentMessages" json:"ParentMessages" toml:"ParentMessages" yaml:"ParentMessages"`
+	Parent                     *Message                  `boil:"Parent" json:"Parent" toml:"Parent" yaml:"Parent"`
+	LatestMessageConversations ConversationSlice         `boil:"LatestMessageConversations" json:"LatestMessageConversations" toml:"LatestMessageConversations" yaml:"LatestMessageConversations"`
+	MessageRuleViolations      MessageRuleViolationSlice `boil:"MessageRuleViolations" json:"MessageRuleViolations" toml:"MessageRuleViolations" yaml:"MessageRuleViolations"`
+	ParentMessages             MessageSlice              `boil:"ParentMessages" json:"ParentMessages" toml:"ParentMessages" yaml:"ParentMessages"`
 }
 
 // NewStruct creates a new relationship struct
@@ -224,22 +205,6 @@ func (r *messageR) GetMessageRuleViolations() MessageRuleViolationSlice {
 	return r.MessageRuleViolations
 }
 
-func (o *Message) GetMessageSha256MessageRuleViolations() MessageRuleViolationSlice {
-	if o == nil {
-		return nil
-	}
-
-	return o.R.GetMessageSha256MessageRuleViolations()
-}
-
-func (r *messageR) GetMessageSha256MessageRuleViolations() MessageRuleViolationSlice {
-	if r == nil {
-		return nil
-	}
-
-	return r.MessageSha256MessageRuleViolations
-}
-
 func (o *Message) GetParentMessages() MessageSlice {
 	if o == nil {
 		return nil
@@ -260,10 +225,10 @@ func (r *messageR) GetParentMessages() MessageSlice {
 type messageL struct{}
 
 var (
-	messageAllColumns            = []string{"sha256", "app", "sent_at", "content", "parent_sha256", "created_at", "id", "parent_id"}
+	messageAllColumns            = []string{"id", "sha256", "app", "sent_at", "content", "parent_id", "created_at"}
 	messageColumnsWithoutDefault = []string{"sha256", "app", "sent_at", "content"}
-	messageColumnsWithDefault    = []string{"parent_sha256", "created_at", "id", "parent_id"}
-	messagePrimaryKeyColumns     = []string{"sha256"}
+	messageColumnsWithDefault    = []string{"id", "parent_id", "created_at"}
+	messagePrimaryKeyColumns     = []string{"id"}
 	messageGeneratedColumns      = []string{}
 )
 
@@ -711,20 +676,6 @@ func (o *Message) MessageRuleViolations(mods ...qm.QueryMod) messageRuleViolatio
 	return MessageRuleViolations(queryMods...)
 }
 
-// MessageSha256MessageRuleViolations retrieves all the message_rule_violation's MessageRuleViolations with an executor via message_sha256 column.
-func (o *Message) MessageSha256MessageRuleViolations(mods ...qm.QueryMod) messageRuleViolationQuery {
-	var queryMods []qm.QueryMod
-	if len(mods) != 0 {
-		queryMods = append(queryMods, mods...)
-	}
-
-	queryMods = append(queryMods,
-		qm.Where("\"message_rule_violation\".\"message_sha256\"=?", o.Sha256),
-	)
-
-	return MessageRuleViolations(queryMods...)
-}
-
 // ParentMessages retrieves all the message's Messages with an executor via parent_id column.
 func (o *Message) ParentMessages(mods ...qm.QueryMod) messageQuery {
 	var queryMods []qm.QueryMod
@@ -962,7 +913,7 @@ func (messageL) LoadLatestMessageConversations(ctx context.Context, e boil.Conte
 
 	for _, foreign := range resultSlice {
 		for _, local := range slice {
-			if queries.Equal(local.ID, foreign.LatestMessageID) {
+			if local.ID == foreign.LatestMessageID {
 				local.R.LatestMessageConversations = append(local.R.LatestMessageConversations, foreign)
 				if foreign.R == nil {
 					foreign.R = &conversationR{}
@@ -1075,125 +1026,12 @@ func (messageL) LoadMessageRuleViolations(ctx context.Context, e boil.ContextExe
 
 	for _, foreign := range resultSlice {
 		for _, local := range slice {
-			if queries.Equal(local.ID, foreign.MessageID) {
+			if local.ID == foreign.MessageID {
 				local.R.MessageRuleViolations = append(local.R.MessageRuleViolations, foreign)
 				if foreign.R == nil {
 					foreign.R = &messageRuleViolationR{}
 				}
 				foreign.R.Message = local
-				break
-			}
-		}
-	}
-
-	return nil
-}
-
-// LoadMessageSha256MessageRuleViolations allows an eager lookup of values, cached into the
-// loaded structs of the objects. This is for a 1-M or N-M relationship.
-func (messageL) LoadMessageSha256MessageRuleViolations(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessage interface{}, mods queries.Applicator) error {
-	var slice []*Message
-	var object *Message
-
-	if singular {
-		var ok bool
-		object, ok = maybeMessage.(*Message)
-		if !ok {
-			object = new(Message)
-			ok = queries.SetFromEmbeddedStruct(&object, &maybeMessage)
-			if !ok {
-				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", object, maybeMessage))
-			}
-		}
-	} else {
-		s, ok := maybeMessage.(*[]*Message)
-		if ok {
-			slice = *s
-		} else {
-			ok = queries.SetFromEmbeddedStruct(&slice, maybeMessage)
-			if !ok {
-				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", slice, maybeMessage))
-			}
-		}
-	}
-
-	args := make(map[interface{}]struct{})
-	if singular {
-		if object.R == nil {
-			object.R = &messageR{}
-		}
-		args[object.Sha256] = struct{}{}
-	} else {
-		for _, obj := range slice {
-			if obj.R == nil {
-				obj.R = &messageR{}
-			}
-			args[obj.Sha256] = struct{}{}
-		}
-	}
-
-	if len(args) == 0 {
-		return nil
-	}
-
-	argsSlice := make([]interface{}, len(args))
-	i := 0
-	for arg := range args {
-		argsSlice[i] = arg
-		i++
-	}
-
-	query := NewQuery(
-		qm.From(`message_rule_violation`),
-		qm.WhereIn(`message_rule_violation.message_sha256 in ?`, argsSlice...),
-	)
-	if mods != nil {
-		mods.Apply(query)
-	}
-
-	results, err := query.QueryContext(ctx, e)
-	if err != nil {
-		return errors.Wrap(err, "failed to eager load message_rule_violation")
-	}
-
-	var resultSlice []*MessageRuleViolation
-	if err = queries.Bind(results, &resultSlice); err != nil {
-		return errors.Wrap(err, "failed to bind eager loaded slice message_rule_violation")
-	}
-
-	if err = results.Close(); err != nil {
-		return errors.Wrap(err, "failed to close results in eager load on message_rule_violation")
-	}
-	if err = results.Err(); err != nil {
-		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for message_rule_violation")
-	}
-
-	if len(messageRuleViolationAfterSelectHooks) != 0 {
-		for _, obj := range resultSlice {
-			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
-				return err
-			}
-		}
-	}
-	if singular {
-		object.R.MessageSha256MessageRuleViolations = resultSlice
-		for _, foreign := range resultSlice {
-			if foreign.R == nil {
-				foreign.R = &messageRuleViolationR{}
-			}
-			foreign.R.MessageSha256Message = object
-		}
-		return nil
-	}
-
-	for _, foreign := range resultSlice {
-		for _, local := range slice {
-			if queries.Equal(local.Sha256, foreign.MessageSha256) {
-				local.R.MessageSha256MessageRuleViolations = append(local.R.MessageSha256MessageRuleViolations, foreign)
-				if foreign.R == nil {
-					foreign.R = &messageRuleViolationR{}
-				}
-				foreign.R.MessageSha256Message = local
 				break
 			}
 		}
@@ -1359,7 +1197,7 @@ func (o *Message) SetParent(ctx context.Context, exec boil.ContextExecutor, inse
 		strmangle.SetParamNames("\"", "\"", 1, []string{"parent_id"}),
 		strmangle.WhereClause("\"", "\"", 2, messagePrimaryKeyColumns),
 	)
-	values := []interface{}{related.ID, o.Sha256}
+	values := []interface{}{related.ID, o.ID}
 
 	if boil.IsDebug(ctx) {
 		writer := boil.DebugWriterFrom(ctx)
@@ -1490,7 +1328,7 @@ func (o *Message) AddLatestMessageConversations(ctx context.Context, exec boil.C
 	var err error
 	for _, rel := range related {
 		if insert {
-			queries.Assign(&rel.LatestMessageID, o.ID)
+			rel.LatestMessageID = o.ID
 			if err = rel.Insert(ctx, exec, boil.Infer()); err != nil {
 				return errors.Wrap(err, "failed to insert into foreign table")
 			}
@@ -1511,7 +1349,7 @@ func (o *Message) AddLatestMessageConversations(ctx context.Context, exec boil.C
 				return errors.Wrap(err, "failed to update foreign table")
 			}
 
-			queries.Assign(&rel.LatestMessageID, o.ID)
+			rel.LatestMessageID = o.ID
 		}
 	}
 
@@ -1532,145 +1370,6 @@ func (o *Message) AddLatestMessageConversations(ctx context.Context, exec boil.C
 			rel.R.LatestMessage = o
 		}
 	}
-	return nil
-}
-
-// SetLatestMessageConversationsG removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.LatestMessage's LatestMessageConversations accordingly.
-// Replaces o.R.LatestMessageConversations with related.
-// Sets related.R.LatestMessage's LatestMessageConversations accordingly.
-// Uses the global database handle.
-func (o *Message) SetLatestMessageConversationsG(ctx context.Context, insert bool, related ...*Conversation) error {
-	return o.SetLatestMessageConversations(ctx, boil.GetContextDB(), insert, related...)
-}
-
-// SetLatestMessageConversationsP removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.LatestMessage's LatestMessageConversations accordingly.
-// Replaces o.R.LatestMessageConversations with related.
-// Sets related.R.LatestMessage's LatestMessageConversations accordingly.
-// Panics on error.
-func (o *Message) SetLatestMessageConversationsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*Conversation) {
-	if err := o.SetLatestMessageConversations(ctx, exec, insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// SetLatestMessageConversationsGP removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.LatestMessage's LatestMessageConversations accordingly.
-// Replaces o.R.LatestMessageConversations with related.
-// Sets related.R.LatestMessage's LatestMessageConversations accordingly.
-// Uses the global database handle and panics on error.
-func (o *Message) SetLatestMessageConversationsGP(ctx context.Context, insert bool, related ...*Conversation) {
-	if err := o.SetLatestMessageConversations(ctx, boil.GetContextDB(), insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// SetLatestMessageConversations removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.LatestMessage's LatestMessageConversations accordingly.
-// Replaces o.R.LatestMessageConversations with related.
-// Sets related.R.LatestMessage's LatestMessageConversations accordingly.
-func (o *Message) SetLatestMessageConversations(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*Conversation) error {
-	query := "update \"conversations\" set \"latest_message_id\" = null where \"latest_message_id\" = $1"
-	values := []interface{}{o.ID}
-	if boil.IsDebug(ctx) {
-		writer := boil.DebugWriterFrom(ctx)
-		fmt.Fprintln(writer, query)
-		fmt.Fprintln(writer, values)
-	}
-	_, err := exec.ExecContext(ctx, query, values...)
-	if err != nil {
-		return errors.Wrap(err, "failed to remove relationships before set")
-	}
-
-	if o.R != nil {
-		for _, rel := range o.R.LatestMessageConversations {
-			queries.SetScanner(&rel.LatestMessageID, nil)
-			if rel.R == nil {
-				continue
-			}
-
-			rel.R.LatestMessage = nil
-		}
-		o.R.LatestMessageConversations = nil
-	}
-
-	return o.AddLatestMessageConversations(ctx, exec, insert, related...)
-}
-
-// RemoveLatestMessageConversationsG relationships from objects passed in.
-// Removes related items from R.LatestMessageConversations (uses pointer comparison, removal does not keep order)
-// Sets related.R.LatestMessage.
-// Uses the global database handle.
-func (o *Message) RemoveLatestMessageConversationsG(ctx context.Context, related ...*Conversation) error {
-	return o.RemoveLatestMessageConversations(ctx, boil.GetContextDB(), related...)
-}
-
-// RemoveLatestMessageConversationsP relationships from objects passed in.
-// Removes related items from R.LatestMessageConversations (uses pointer comparison, removal does not keep order)
-// Sets related.R.LatestMessage.
-// Panics on error.
-func (o *Message) RemoveLatestMessageConversationsP(ctx context.Context, exec boil.ContextExecutor, related ...*Conversation) {
-	if err := o.RemoveLatestMessageConversations(ctx, exec, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// RemoveLatestMessageConversationsGP relationships from objects passed in.
-// Removes related items from R.LatestMessageConversations (uses pointer comparison, removal does not keep order)
-// Sets related.R.LatestMessage.
-// Uses the global database handle and panics on error.
-func (o *Message) RemoveLatestMessageConversationsGP(ctx context.Context, related ...*Conversation) {
-	if err := o.RemoveLatestMessageConversations(ctx, boil.GetContextDB(), related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// RemoveLatestMessageConversations relationships from objects passed in.
-// Removes related items from R.LatestMessageConversations (uses pointer comparison, removal does not keep order)
-// Sets related.R.LatestMessage.
-func (o *Message) RemoveLatestMessageConversations(ctx context.Context, exec boil.ContextExecutor, related ...*Conversation) error {
-	if len(related) == 0 {
-		return nil
-	}
-
-	var err error
-	for _, rel := range related {
-		queries.SetScanner(&rel.LatestMessageID, nil)
-		if rel.R != nil {
-			rel.R.LatestMessage = nil
-		}
-		if _, err = rel.Update(ctx, exec, boil.Whitelist("latest_message_id")); err != nil {
-			return err
-		}
-	}
-	if o.R == nil {
-		return nil
-	}
-
-	for _, rel := range related {
-		for i, ri := range o.R.LatestMessageConversations {
-			if rel != ri {
-				continue
-			}
-
-			ln := len(o.R.LatestMessageConversations)
-			if ln > 1 && i < ln-1 {
-				o.R.LatestMessageConversations[i] = o.R.LatestMessageConversations[ln-1]
-			}
-			o.R.LatestMessageConversations = o.R.LatestMessageConversations[:ln-1]
-			break
-		}
-	}
-
 	return nil
 }
 
@@ -1713,7 +1412,7 @@ func (o *Message) AddMessageRuleViolations(ctx context.Context, exec boil.Contex
 	var err error
 	for _, rel := range related {
 		if insert {
-			queries.Assign(&rel.MessageID, o.ID)
+			rel.MessageID = o.ID
 			if err = rel.Insert(ctx, exec, boil.Infer()); err != nil {
 				return errors.Wrap(err, "failed to insert into foreign table")
 			}
@@ -1734,7 +1433,7 @@ func (o *Message) AddMessageRuleViolations(ctx context.Context, exec boil.Contex
 				return errors.Wrap(err, "failed to update foreign table")
 			}
 
-			queries.Assign(&rel.MessageID, o.ID)
+			rel.MessageID = o.ID
 		}
 	}
 
@@ -1753,229 +1452,6 @@ func (o *Message) AddMessageRuleViolations(ctx context.Context, exec boil.Contex
 			}
 		} else {
 			rel.R.Message = o
-		}
-	}
-	return nil
-}
-
-// SetMessageRuleViolationsG removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.Message's MessageRuleViolations accordingly.
-// Replaces o.R.MessageRuleViolations with related.
-// Sets related.R.Message's MessageRuleViolations accordingly.
-// Uses the global database handle.
-func (o *Message) SetMessageRuleViolationsG(ctx context.Context, insert bool, related ...*MessageRuleViolation) error {
-	return o.SetMessageRuleViolations(ctx, boil.GetContextDB(), insert, related...)
-}
-
-// SetMessageRuleViolationsP removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.Message's MessageRuleViolations accordingly.
-// Replaces o.R.MessageRuleViolations with related.
-// Sets related.R.Message's MessageRuleViolations accordingly.
-// Panics on error.
-func (o *Message) SetMessageRuleViolationsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*MessageRuleViolation) {
-	if err := o.SetMessageRuleViolations(ctx, exec, insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// SetMessageRuleViolationsGP removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.Message's MessageRuleViolations accordingly.
-// Replaces o.R.MessageRuleViolations with related.
-// Sets related.R.Message's MessageRuleViolations accordingly.
-// Uses the global database handle and panics on error.
-func (o *Message) SetMessageRuleViolationsGP(ctx context.Context, insert bool, related ...*MessageRuleViolation) {
-	if err := o.SetMessageRuleViolations(ctx, boil.GetContextDB(), insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// SetMessageRuleViolations removes all previously related items of the
-// message replacing them completely with the passed
-// in related items, optionally inserting them as new records.
-// Sets o.R.Message's MessageRuleViolations accordingly.
-// Replaces o.R.MessageRuleViolations with related.
-// Sets related.R.Message's MessageRuleViolations accordingly.
-func (o *Message) SetMessageRuleViolations(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*MessageRuleViolation) error {
-	query := "update \"message_rule_violation\" set \"message_id\" = null where \"message_id\" = $1"
-	values := []interface{}{o.ID}
-	if boil.IsDebug(ctx) {
-		writer := boil.DebugWriterFrom(ctx)
-		fmt.Fprintln(writer, query)
-		fmt.Fprintln(writer, values)
-	}
-	_, err := exec.ExecContext(ctx, query, values...)
-	if err != nil {
-		return errors.Wrap(err, "failed to remove relationships before set")
-	}
-
-	if o.R != nil {
-		for _, rel := range o.R.MessageRuleViolations {
-			queries.SetScanner(&rel.MessageID, nil)
-			if rel.R == nil {
-				continue
-			}
-
-			rel.R.Message = nil
-		}
-		o.R.MessageRuleViolations = nil
-	}
-
-	return o.AddMessageRuleViolations(ctx, exec, insert, related...)
-}
-
-// RemoveMessageRuleViolationsG relationships from objects passed in.
-// Removes related items from R.MessageRuleViolations (uses pointer comparison, removal does not keep order)
-// Sets related.R.Message.
-// Uses the global database handle.
-func (o *Message) RemoveMessageRuleViolationsG(ctx context.Context, related ...*MessageRuleViolation) error {
-	return o.RemoveMessageRuleViolations(ctx, boil.GetContextDB(), related...)
-}
-
-// RemoveMessageRuleViolationsP relationships from objects passed in.
-// Removes related items from R.MessageRuleViolations (uses pointer comparison, removal does not keep order)
-// Sets related.R.Message.
-// Panics on error.
-func (o *Message) RemoveMessageRuleViolationsP(ctx context.Context, exec boil.ContextExecutor, related ...*MessageRuleViolation) {
-	if err := o.RemoveMessageRuleViolations(ctx, exec, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// RemoveMessageRuleViolationsGP relationships from objects passed in.
-// Removes related items from R.MessageRuleViolations (uses pointer comparison, removal does not keep order)
-// Sets related.R.Message.
-// Uses the global database handle and panics on error.
-func (o *Message) RemoveMessageRuleViolationsGP(ctx context.Context, related ...*MessageRuleViolation) {
-	if err := o.RemoveMessageRuleViolations(ctx, boil.GetContextDB(), related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// RemoveMessageRuleViolations relationships from objects passed in.
-// Removes related items from R.MessageRuleViolations (uses pointer comparison, removal does not keep order)
-// Sets related.R.Message.
-func (o *Message) RemoveMessageRuleViolations(ctx context.Context, exec boil.ContextExecutor, related ...*MessageRuleViolation) error {
-	if len(related) == 0 {
-		return nil
-	}
-
-	var err error
-	for _, rel := range related {
-		queries.SetScanner(&rel.MessageID, nil)
-		if rel.R != nil {
-			rel.R.Message = nil
-		}
-		if _, err = rel.Update(ctx, exec, boil.Whitelist("message_id")); err != nil {
-			return err
-		}
-	}
-	if o.R == nil {
-		return nil
-	}
-
-	for _, rel := range related {
-		for i, ri := range o.R.MessageRuleViolations {
-			if rel != ri {
-				continue
-			}
-
-			ln := len(o.R.MessageRuleViolations)
-			if ln > 1 && i < ln-1 {
-				o.R.MessageRuleViolations[i] = o.R.MessageRuleViolations[ln-1]
-			}
-			o.R.MessageRuleViolations = o.R.MessageRuleViolations[:ln-1]
-			break
-		}
-	}
-
-	return nil
-}
-
-// AddMessageSha256MessageRuleViolationsG adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256MessageRuleViolations.
-// Sets related.R.MessageSha256Message appropriately.
-// Uses the global database handle.
-func (o *Message) AddMessageSha256MessageRuleViolationsG(ctx context.Context, insert bool, related ...*MessageRuleViolation) error {
-	return o.AddMessageSha256MessageRuleViolations(ctx, boil.GetContextDB(), insert, related...)
-}
-
-// AddMessageSha256MessageRuleViolationsP adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256MessageRuleViolations.
-// Sets related.R.MessageSha256Message appropriately.
-// Panics on error.
-func (o *Message) AddMessageSha256MessageRuleViolationsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*MessageRuleViolation) {
-	if err := o.AddMessageSha256MessageRuleViolations(ctx, exec, insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// AddMessageSha256MessageRuleViolationsGP adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256MessageRuleViolations.
-// Sets related.R.MessageSha256Message appropriately.
-// Uses the global database handle and panics on error.
-func (o *Message) AddMessageSha256MessageRuleViolationsGP(ctx context.Context, insert bool, related ...*MessageRuleViolation) {
-	if err := o.AddMessageSha256MessageRuleViolations(ctx, boil.GetContextDB(), insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// AddMessageSha256MessageRuleViolations adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.MessageSha256MessageRuleViolations.
-// Sets related.R.MessageSha256Message appropriately.
-func (o *Message) AddMessageSha256MessageRuleViolations(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*MessageRuleViolation) error {
-	var err error
-	for _, rel := range related {
-		if insert {
-			queries.Assign(&rel.MessageSha256, o.Sha256)
-			if err = rel.Insert(ctx, exec, boil.Infer()); err != nil {
-				return errors.Wrap(err, "failed to insert into foreign table")
-			}
-		} else {
-			updateQuery := fmt.Sprintf(
-				"UPDATE \"message_rule_violation\" SET %s WHERE %s",
-				strmangle.SetParamNames("\"", "\"", 1, []string{"message_sha256"}),
-				strmangle.WhereClause("\"", "\"", 2, messageRuleViolationPrimaryKeyColumns),
-			)
-			values := []interface{}{o.Sha256, rel.ID}
-
-			if boil.IsDebug(ctx) {
-				writer := boil.DebugWriterFrom(ctx)
-				fmt.Fprintln(writer, updateQuery)
-				fmt.Fprintln(writer, values)
-			}
-			if _, err = exec.ExecContext(ctx, updateQuery, values...); err != nil {
-				return errors.Wrap(err, "failed to update foreign table")
-			}
-
-			queries.Assign(&rel.MessageSha256, o.Sha256)
-		}
-	}
-
-	if o.R == nil {
-		o.R = &messageR{
-			MessageSha256MessageRuleViolations: related,
-		}
-	} else {
-		o.R.MessageSha256MessageRuleViolations = append(o.R.MessageSha256MessageRuleViolations, related...)
-	}
-
-	for _, rel := range related {
-		if rel.R == nil {
-			rel.R = &messageRuleViolationR{
-				MessageSha256Message: o,
-			}
-		} else {
-			rel.R.MessageSha256Message = o
 		}
 	}
 	return nil
@@ -2030,7 +1506,7 @@ func (o *Message) AddParentMessages(ctx context.Context, exec boil.ContextExecut
 				strmangle.SetParamNames("\"", "\"", 1, []string{"parent_id"}),
 				strmangle.WhereClause("\"", "\"", 2, messagePrimaryKeyColumns),
 			)
-			values := []interface{}{o.ID, rel.Sha256}
+			values := []interface{}{o.ID, rel.ID}
 
 			if boil.IsDebug(ctx) {
 				writer := boil.DebugWriterFrom(ctx)
@@ -2216,13 +1692,13 @@ func Messages(mods ...qm.QueryMod) messageQuery {
 }
 
 // FindMessageG retrieves a single record by ID.
-func FindMessageG(ctx context.Context, sha256 []byte, selectCols ...string) (*Message, error) {
-	return FindMessage(ctx, boil.GetContextDB(), sha256, selectCols...)
+func FindMessageG(ctx context.Context, iD int, selectCols ...string) (*Message, error) {
+	return FindMessage(ctx, boil.GetContextDB(), iD, selectCols...)
 }
 
 // FindMessageP retrieves a single record by ID with an executor, and panics on error.
-func FindMessageP(ctx context.Context, exec boil.ContextExecutor, sha256 []byte, selectCols ...string) *Message {
-	retobj, err := FindMessage(ctx, exec, sha256, selectCols...)
+func FindMessageP(ctx context.Context, exec boil.ContextExecutor, iD int, selectCols ...string) *Message {
+	retobj, err := FindMessage(ctx, exec, iD, selectCols...)
 	if err != nil {
 		panic(boil.WrapErr(err))
 	}
@@ -2231,8 +1707,8 @@ func FindMessageP(ctx context.Context, exec boil.ContextExecutor, sha256 []byte,
 }
 
 // FindMessageGP retrieves a single record by ID, and panics on error.
-func FindMessageGP(ctx context.Context, sha256 []byte, selectCols ...string) *Message {
-	retobj, err := FindMessage(ctx, boil.GetContextDB(), sha256, selectCols...)
+func FindMessageGP(ctx context.Context, iD int, selectCols ...string) *Message {
+	retobj, err := FindMessage(ctx, boil.GetContextDB(), iD, selectCols...)
 	if err != nil {
 		panic(boil.WrapErr(err))
 	}
@@ -2242,7 +1718,7 @@ func FindMessageGP(ctx context.Context, sha256 []byte, selectCols ...string) *Me
 
 // FindMessage retrieves a single record by ID with an executor.
 // If selectCols is empty Find will return all columns.
-func FindMessage(ctx context.Context, exec boil.ContextExecutor, sha256 []byte, selectCols ...string) (*Message, error) {
+func FindMessage(ctx context.Context, exec boil.ContextExecutor, iD int, selectCols ...string) (*Message, error) {
 	messageObj := &Message{}
 
 	sel := "*"
@@ -2250,10 +1726,10 @@ func FindMessage(ctx context.Context, exec boil.ContextExecutor, sha256 []byte, 
 		sel = strings.Join(strmangle.IdentQuoteSlice(dialect.LQ, dialect.RQ, selectCols), ",")
 	}
 	query := fmt.Sprintf(
-		"select %s from \"messages\" where \"sha256\"=$1", sel,
+		"select %s from \"messages\" where \"id\"=$1", sel,
 	)
 
-	q := queries.Raw(query, sha256)
+	q := queries.Raw(query, iD)
 
 	err := q.Bind(ctx, exec, messageObj)
 	if err != nil {
@@ -2774,7 +2250,7 @@ func (o *Message) Delete(ctx context.Context, exec boil.ContextExecutor) (int64,
 	}
 
 	args := queries.ValuesFromMapping(reflect.Indirect(reflect.ValueOf(o)), messagePrimaryKeyMapping)
-	sql := "DELETE FROM \"messages\" WHERE \"sha256\"=$1"
+	sql := "DELETE FROM \"messages\" WHERE \"id\"=$1"
 
 	if boil.IsDebug(ctx) {
 		writer := boil.DebugWriterFrom(ctx)
@@ -2943,7 +2419,7 @@ func (o *Message) ReloadGP(ctx context.Context) {
 // Reload refetches the object from the database
 // using the primary keys with an executor.
 func (o *Message) Reload(ctx context.Context, exec boil.ContextExecutor) error {
-	ret, err := FindMessage(ctx, exec, o.Sha256)
+	ret, err := FindMessage(ctx, exec, o.ID)
 	if err != nil {
 		return err
 	}
@@ -3010,13 +2486,13 @@ func (o *MessageSlice) ReloadAll(ctx context.Context, exec boil.ContextExecutor)
 }
 
 // MessageExistsG checks if the Message row exists.
-func MessageExistsG(ctx context.Context, sha256 []byte) (bool, error) {
-	return MessageExists(ctx, boil.GetContextDB(), sha256)
+func MessageExistsG(ctx context.Context, iD int) (bool, error) {
+	return MessageExists(ctx, boil.GetContextDB(), iD)
 }
 
 // MessageExistsP checks if the Message row exists. Panics on error.
-func MessageExistsP(ctx context.Context, exec boil.ContextExecutor, sha256 []byte) bool {
-	e, err := MessageExists(ctx, exec, sha256)
+func MessageExistsP(ctx context.Context, exec boil.ContextExecutor, iD int) bool {
+	e, err := MessageExists(ctx, exec, iD)
 	if err != nil {
 		panic(boil.WrapErr(err))
 	}
@@ -3025,8 +2501,8 @@ func MessageExistsP(ctx context.Context, exec boil.ContextExecutor, sha256 []byt
 }
 
 // MessageExistsGP checks if the Message row exists. Panics on error.
-func MessageExistsGP(ctx context.Context, sha256 []byte) bool {
-	e, err := MessageExists(ctx, boil.GetContextDB(), sha256)
+func MessageExistsGP(ctx context.Context, iD int) bool {
+	e, err := MessageExists(ctx, boil.GetContextDB(), iD)
 	if err != nil {
 		panic(boil.WrapErr(err))
 	}
@@ -3035,16 +2511,16 @@ func MessageExistsGP(ctx context.Context, sha256 []byte) bool {
 }
 
 // MessageExists checks if the Message row exists.
-func MessageExists(ctx context.Context, exec boil.ContextExecutor, sha256 []byte) (bool, error) {
+func MessageExists(ctx context.Context, exec boil.ContextExecutor, iD int) (bool, error) {
 	var exists bool
-	sql := "select exists(select 1 from \"messages\" where \"sha256\"=$1 limit 1)"
+	sql := "select exists(select 1 from \"messages\" where \"id\"=$1 limit 1)"
 
 	if boil.IsDebug(ctx) {
 		writer := boil.DebugWriterFrom(ctx)
 		fmt.Fprintln(writer, sql)
-		fmt.Fprintln(writer, sha256)
+		fmt.Fprintln(writer, iD)
 	}
-	row := exec.QueryRowContext(ctx, sql, sha256)
+	row := exec.QueryRowContext(ctx, sql, iD)
 
 	err := row.Scan(&exists)
 	if err != nil {
@@ -3056,5 +2532,5 @@ func MessageExists(ctx context.Context, exec boil.ContextExecutor, sha256 []byte
 
 // Exists checks if the Message row exists.
 func (o *Message) Exists(ctx context.Context, exec boil.ContextExecutor) (bool, error) {
-	return MessageExists(ctx, exec, o.Sha256)
+	return MessageExists(ctx, exec, o.ID)
 }

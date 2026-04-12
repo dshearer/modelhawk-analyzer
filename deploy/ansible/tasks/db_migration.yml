@@ -4,53 +4,13 @@
     state: directory
     mode: "0755"
 
-- name: Compute local db migrations checksum
-  ansible.builtin.command:
-    argv:
-      - sh
-      - -c
-      - "cd {{ playbook_dir }}/../../db/migrations && find . -type f -print0 | sort -z | xargs -0 shasum | shasum | awk '{print $1}'"
-  register: modelhawk_local_migrations_checksum
-  changed_when: false
-  delegate_to: localhost
-  become: false
-
-- name: Read remote db migrations checksum marker
-  ansible.builtin.command:
-    argv:
-      - sh
-      - -c
-      - "cat {{ modelhawk_remote_app_dir }}/db/.migrations_checksum"
-  register: modelhawk_remote_migrations_checksum_raw
-  changed_when: false
-  failed_when: false
-
-- name: Determine whether db migrations upload is required
-  ansible.builtin.set_fact:
-    modelhawk_upload_db_migrations: >-
-      {{
-        (modelhawk_remote_migrations_checksum_raw.rc != 0)
-        or
-        (
-          (modelhawk_remote_migrations_checksum_raw.stdout | trim)
-          !=
-          (modelhawk_local_migrations_checksum.stdout | trim)
-        )
-      }}
-
-- name: Upload db migrations
-  ansible.builtin.copy:
-    src: ../../db/migrations/
+- name: Sync db migrations with rsync (remove remote orphans)
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../db/migrations/"
     dest: "{{ modelhawk_remote_app_dir }}/db/migrations/"
-    mode: "0644"
-  when: modelhawk_upload_db_migrations
-
-- name: Update remote db migrations checksum marker
-  ansible.builtin.copy:
-    content: "{{ modelhawk_local_migrations_checksum.stdout | trim }}\n"
-    dest: "{{ modelhawk_remote_app_dir }}/db/.migrations_checksum"
-    mode: "0644"
-  when: modelhawk_upload_db_migrations
+    mode: push
+    recursive: true
+    delete: true
 
 - name: Check for migrate CLI binary
   ansible.builtin.stat:

@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aarondl/null/v8"
 	"github.com/aarondl/sqlboiler/v4/boil"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
@@ -143,9 +142,8 @@ func (s *remakeConvsTestSuite) TestRemakeConvs() {
 	s.Require().NoError(msg.Insert(s.T().Context(), s.DB, boil.Infer()), "failed to insert junk message")
 
 	conv := &models.Conversation{
-		App:                 appName,
-		LatestMessageSha256: msg.Sha256,
-		LatestMessageID:     null.Int64From(msg.ID),
+		App:             appName,
+		LatestMessageID: msg.ID,
 	}
 	s.Require().NoError(conv.Insert(s.T().Context(), s.DB, boil.Infer()), "failed to insert junk conversation")
 
@@ -162,5 +160,5 @@ func (s *remakeConvsTestSuite) TestRemakeConvs() {
 	// conversations should be rebuilt
 	convDB, err := models.Conversations(models.ConversationWhere.App.EQ(appName)).One(s.T().Context(), s.DB)
 	s.Require().NoError(err, "failed to fetch conversation")
-	s.NotEmpty(convDB.LatestMessageSha256, "conversation should point to latest message")
+	s.NotZero(convDB.LatestMessageID, "conversation should point to latest message")
 }

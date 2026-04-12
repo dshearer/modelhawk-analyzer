@@ -1,11 +1,3 @@
-CREATE TABLE IF NOT EXISTS policies (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    content JSONB NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 CREATE TABLE IF NOT EXISTS frozen_policy (
     id SERIAL PRIMARY KEY,
     policy_name VARCHAR(255) NOT NULL,
@@ -20,11 +12,11 @@ CREATE TABLE IF NOT EXISTS message_rule_violation (
     id SERIAL PRIMARY KEY,
     frozen_policy_id INT NOT NULL REFERENCES frozen_policy(id),
     rule_index INT NOT NULL,
-    message_sha256 BYTEA NOT NULL REFERENCES messages(sha256),
+    message_id INT NOT NULL REFERENCES messages(id),
     description TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (frozen_policy_id, rule_index, message_sha256)
+    UNIQUE (frozen_policy_id, rule_index, message_id)
 );
 
 CREATE TABLE IF NOT EXISTS conversation_rule_violation (

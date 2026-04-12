@@ -72,7 +72,7 @@ db/schema.sql: $(MIGRATIONS_FILES)
 	docker-compose -f db/docker-compose.sqlboiler.yml down
 
 .PHONY: deploy-analyzer
-deploy-analyzer: modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
+deploy-analyzer: modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64 db/schema.sql
 	cd deploy/ansible && ansible-playbook playbook.yml
 
 .PHONY: migrate-prod-db

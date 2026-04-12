@@ -4,11 +4,6 @@ import { data } from './api';
 import type { ListResult, Violation } from './api';
 import { JsonView, Pagination, formatDate } from './components';
 
-function truncate(s: string, max = 120) {
-  if (s.length <= max) return s;
-  return `${s.slice(0, max)}…`;
-}
-
 function parseJSONText(s: string): unknown {
   try {
     return JSON.parse(s);
@@ -315,7 +310,9 @@ export default function ViolationsPage() {
                       </div>
                     ) : (
                       <div>
-                        {v.message_sha256 && <div className="mono">SHA: {truncate(v.message_sha256, 24)}</div>}
+                        <div>
+                          <Link to={`/messages/${v.message_id}`}>Message {v.message_id}</Link>
+                        </div>
                         {v.message_app && <div className="result-info">App: {v.message_app}</div>}
                         {v.message_sent_at && <div className="result-info">Sent: {formatDate(v.message_sent_at)}</div>}
                         {v.message_content && (

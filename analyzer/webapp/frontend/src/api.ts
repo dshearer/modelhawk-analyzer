@@ -97,7 +97,7 @@ export interface Violation {
   policy_name: string;
   rule_index: number;
   description: string;
-  message_sha256?: string;
+  message_id?: string;
   message_app?: string;
   message_sent_at?: string;
   message_content?: string;

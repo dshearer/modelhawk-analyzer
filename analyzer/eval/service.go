@@ -230,7 +230,7 @@ func (s *Service) EvaluateMessage(ctx context.Context, msg *models.Message, froz
 			continue
 		}
 		violationCount++
-		if _, err := s.policySvc.CreateMessageRuleViolation(ctx, frozenPolicyID, r.RuleNbr, msg.Sha256, r.Details); err != nil {
+		if _, err := s.policySvc.CreateMessageRuleViolation(ctx, frozenPolicyID, r.RuleNbr, msg.ID, r.Details); err != nil {
 			s.logger.Printf("Failed to create message rule violation: %v", err)
 		}
 	}

@@ -51,10 +51,9 @@ CREATE SEQUENCE public.conversation_rule_violation_id_seq
 CREATE TABLE public.conversations (
     id integer NOT NULL,
     app character varying(255) NOT NULL,
-    latest_message_sha256 bytea NOT NULL,
+    latest_message_id integer NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    latest_message_id bigint NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -133,11 +132,10 @@ CREATE TABLE public.message_rule_violation (
     id integer NOT NULL,
     frozen_policy_id integer NOT NULL,
     rule_index integer NOT NULL,
-    message_sha256 bytea NOT NULL,
+    message_id integer NOT NULL,
     description text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    message_id bigint NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -165,14 +163,13 @@ CREATE SEQUENCE public.message_rule_violation_id_seq
 --
 
 CREATE TABLE public.messages (
+    id integer NOT NULL,
     sha256 bytea NOT NULL,
     app character varying(255) NOT NULL,
     sent_at timestamp with time zone NOT NULL,
     content jsonb NOT NULL,
-    parent_sha256 bytea,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    id bigint NOT NULL,
-    parent_id bigint
+    parent_id integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -181,6 +178,7 @@ CREATE TABLE public.messages (
 --
 
 CREATE SEQUENCE public.messages_id_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -438,15 +436,7 @@ ALTER TABLE ONLY public.frozen_policy
 --
 
 ALTER TABLE ONLY public.message_rule_violation
-    ADD CONSTRAINT message_rule_violation_frozen_policy_id_rule_index_message__key UNIQUE (frozen_policy_id, rule_index, message_sha256);
-
-
---
--- Name: message_rule_violation message_rule_violation_frozen_policy_id_rule_index_message_id_k; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.message_rule_violation
-    ADD CONSTRAINT message_rule_violation_frozen_policy_id_rule_index_message_id_k UNIQUE (frozen_policy_id, rule_index, message_id);
+    ADD CONSTRAINT message_rule_violation_frozen_policy_id_rule_index_message__key UNIQUE (frozen_policy_id, rule_index, message_id);
 
 
 --
@@ -462,7 +452,15 @@ ALTER TABLE ONLY public.message_rule_violation
 --
 
 ALTER TABLE ONLY public.messages
-    ADD CONSTRAINT messages_pkey PRIMARY KEY (sha256);
+    ADD CONSTRAINT messages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: messages messages_sha256_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT messages_sha256_key UNIQUE (sha256);
 
 
 --
@@ -521,41 +519,6 @@ CREATE INDEX idx_conversations_app ON public.conversations USING btree (app);
 
 
 --
--- Name: idx_conversations_latest_message_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_conversations_latest_message_id ON public.conversations USING btree (latest_message_id);
-
-
---
--- Name: idx_message_rule_violation_message_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_message_rule_violation_message_id ON public.message_rule_violation USING btree (message_id);
-
-
---
--- Name: idx_messages_id_unique; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX idx_messages_id_unique ON public.messages USING btree (id);
-
-
---
--- Name: idx_messages_parent_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_messages_parent_id ON public.messages USING btree (parent_id);
-
-
---
--- Name: idx_messages_sha256; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_messages_sha256 ON public.messages USING btree (sha256);
-
-
---
 -- Name: idx_responses_app_sent_t; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -593,27 +556,11 @@ ALTER TABLE ONLY public.conversation_rule_violation
 
 
 --
--- Name: conversations fk_conversations_latest_message_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: conversations conversations_latest_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.conversations
-    ADD CONSTRAINT fk_conversations_latest_message_id FOREIGN KEY (latest_message_id) REFERENCES public.messages(id);
-
-
---
--- Name: message_rule_violation fk_message_rule_violation_message_id; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.message_rule_violation
-    ADD CONSTRAINT fk_message_rule_violation_message_id FOREIGN KEY (message_id) REFERENCES public.messages(id);
-
-
---
--- Name: messages fk_messages_parent_id; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.messages
-    ADD CONSTRAINT fk_messages_parent_id FOREIGN KEY (parent_id) REFERENCES public.messages(id);
+    ADD CONSTRAINT conversations_latest_message_id_fkey FOREIGN KEY (latest_message_id) REFERENCES public.messages(id);
 
 
 --
@@ -622,6 +569,22 @@ ALTER TABLE ONLY public.messages
 
 ALTER TABLE ONLY public.message_rule_violation
     ADD CONSTRAINT message_rule_violation_frozen_policy_id_fkey FOREIGN KEY (frozen_policy_id) REFERENCES public.frozen_policy(id);
+
+
+--
+-- Name: message_rule_violation message_rule_violation_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.message_rule_violation
+    ADD CONSTRAINT message_rule_violation_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.messages(id);
+
+
+--
+-- Name: messages messages_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT messages_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.messages(id);
 
 
 --

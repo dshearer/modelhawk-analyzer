@@ -329,6 +329,12 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// map msg IDs to hashes
+	msgIDToHash := make(map[int][]byte)
+	for _, m := range messages {
+		msgIDToHash[m.ID] = m.Sha256
+	}
+
 	// reformat messages
 	type messageJSON struct {
 		Sha256       string     `json:"sha256"`
@@ -340,8 +346,8 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	var messagesJSON []messageJSON
 	for _, m := range messages {
 		var parentSHA *string
-		if m.ParentSha256.Valid {
-			parentSHA = new(hex.EncodeToString(m.ParentSha256.Bytes))
+		if m.ParentID.Valid {
+			parentSHA = new(hex.EncodeToString(msgIDToHash[int(m.ParentID.Int)]))
 		}
 		messagesJSON = append(messagesJSON, messageJSON{
 			Sha256:       hex.EncodeToString(m.Sha256),
