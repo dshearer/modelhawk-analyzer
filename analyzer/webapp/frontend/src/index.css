@@ -296,6 +296,7 @@ body {
 .data-table td {
   padding: 0.625rem 0.75rem;
   text-align: left;
+  vertical-align: top;
   border-bottom: 1px solid var(--border);
 }
 
@@ -453,6 +454,12 @@ body {
   min-height: 1.4rem;
 }
 
+.json-tree-chain-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .json-tree-toggle,
 .json-tree-toggle-placeholder {
   width: 1.2rem;
@@ -491,25 +498,27 @@ body {
 }
 
 .json-tree-children {
-  margin-left: 1.25rem;
+  margin-left: 0.75rem;
   padding-left: 0.45rem;
   border-left: 1px dashed var(--border);
 }
 
 .json-tree-empty {
   color: var(--text-muted);
-  margin-left: 1.55rem;
+  margin-left: 0.9rem;
   font-size: 0.72rem;
 }
 
 .json-tree-content-panel {
-  margin-left: 1.55rem;
+  margin-left: 0.35rem;
   margin-top: 0.08rem;
   margin-bottom: 0.15rem;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.02);
   padding: 0.3rem 0.35rem;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .json-tree-content-actions {
@@ -517,12 +526,6 @@ body {
   align-items: center;
   gap: 0.2rem;
   margin-bottom: 0.25rem;
-}
-
-.json-tree-content-text {
-  display: block;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .json-tree-action-btn {
@@ -548,13 +551,35 @@ body {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.json-tree-action-pp {
-  letter-spacing: 0.02em;
-}
-
 .json-tree-action-icon {
   font-size: 0.7rem;
   padding: 0;
+}
+
+.json-tree-content-pretty {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-height: 28em;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0.2rem;
+}
+
+.json-tree-content-pretty p,
+.json-tree-content-pretty li,
+.json-tree-content-pretty blockquote,
+.json-tree-content-pretty code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.json-tree-content-pretty ul,
+.json-tree-content-pretty ol {
+  margin-left: 0;
+  padding-left: 1rem;
+  list-style-position: inside;
 }
 
 .modal-overlay {

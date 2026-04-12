@@ -16,7 +16,7 @@ type JsonTreeNodeProps = {
   label?: string;
   value: unknown;
   depth?: number;
-  onPretty: (candidate: PrettyCandidate) => void;
+  onRaw: (text: string) => void;
 };
 
 function shortHash(value: string | null | undefined) {
@@ -112,10 +112,6 @@ function formatLeafValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function isContainerValue(value: unknown): boolean {
-  return Array.isArray(value) || (Boolean(value) && typeof value === 'object');
-}
-
 async function copyTextToClipboard(text: string) {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
@@ -134,10 +130,9 @@ async function copyTextToClipboard(text: string) {
   document.body.removeChild(textarea);
 }
 
-function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) {
+function getNodeEntries(value: unknown): { isArray: boolean; isObject: boolean; entries: Array<[string, unknown]> } {
   const isArray = Array.isArray(value);
   const isObject = Boolean(value) && typeof value === 'object' && !isArray;
-  const isContainer = isArray || isObject;
 
   let entries: Array<[string, unknown]> = [];
   if (isArray) {
@@ -146,30 +141,51 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
     entries = Object.entries(value as Record<string, unknown>);
   }
 
-  // Similar to VS Code compact folders: auto-expand one-child container chains.
-  const hasSingleContainerChild = entries.length === 1 && isContainerValue(entries[0][1]);
-  const initialExpanded = depth <= 1 || hasSingleContainerChild;
-  const [expanded, setExpanded] = useState(initialExpanded);
+  return { isArray, isObject, entries };
+}
 
-  const isContentNode = label?.toLowerCase() === 'content';
-  const contentCandidate = label?.toLowerCase() === 'content' ? getPrettyCandidate(value) : null;
+function JsonTreeNode({ label, value, depth = 0, onRaw }: JsonTreeNodeProps) {
+  const labelChain: string[] = label !== undefined ? [label] : [];
+  let resolvedValue: unknown = value;
+  let safety = 0;
+
+  // Collapse single-child paths into a single label row.
+  while (labelChain.length > 0 && safety < 64) {
+    safety += 1;
+    const lastLabel = labelChain[labelChain.length - 1];
+    if (lastLabel.toLowerCase() === 'content') break;
+
+    const current = getNodeEntries(resolvedValue);
+    if (!(current.isArray || current.isObject) || current.entries.length !== 1) break;
+
+    const [childKey, childValue] = current.entries[0];
+    labelChain.push(current.isArray ? `[${childKey}]` : childKey);
+    resolvedValue = childValue;
+  }
+
+  const resolved = getNodeEntries(resolvedValue);
+  const isArray = resolved.isArray;
+  const isObject = resolved.isObject;
+  const isContainer = isArray || isObject;
+  const entries = resolved.entries;
+
+  const finalLabel = labelChain.length > 0 ? labelChain[labelChain.length - 1] : undefined;
+  const isContentNode = finalLabel?.toLowerCase() === 'content';
+  const contentCandidate = isContentNode ? getPrettyCandidate(resolvedValue) : null;
+  const contentPrettyJSON = contentCandidate?.format === 'json' ? tryParseJSON(contentCandidate.text) : null;
 
   return (
     <div className="json-tree-node">
       <div className="json-tree-row">
-        {isContainer ? (
-          <button className="json-tree-toggle" onClick={() => setExpanded((v) => !v)}>
-            {expanded ? '▾' : '▸'}
-          </button>
-        ) : (
-          <span className="json-tree-toggle-placeholder" />
-        )}
-
-        {label !== undefined && <span className="json-tree-key">{label}</span>}
-        {label !== undefined && <span className="json-tree-sep">:</span>}
+        {labelChain.map((segment, idx) => (
+          <span key={`${depth}-${segment}-${idx}`} className="json-tree-chain-segment">
+            <span className="json-tree-key">{segment}</span>
+            <span className="json-tree-sep">:</span>
+          </span>
+        ))}
 
         {!isContainer && !isContentNode && (
-          <code className="json-tree-leaf">{formatLeafValue(value)}</code>
+          <code className="json-tree-leaf">{formatLeafValue(resolvedValue)}</code>
         )}
 
       </div>
@@ -177,8 +193,8 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
       {isContentNode && contentCandidate && (
         <div className="json-tree-content-panel">
           <div className="json-tree-content-actions">
-            <button className="json-tree-action-btn json-tree-action-pp" onClick={() => onPretty(contentCandidate)} title="Pretty print content">
-              PP
+            <button className="json-tree-action-btn" onClick={() => onRaw(contentCandidate.text)} title="Show original raw content">
+              Raw
             </button>
             <button
               className="json-tree-action-btn json-tree-action-icon"
@@ -189,10 +205,18 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
               ⎘
             </button>
           </div>
-          {!isContainer && (
-            <code className="json-tree-leaf json-tree-content-text">{formatLeafValue(value)}</code>
+          {contentCandidate.format === 'json' && contentPrettyJSON && (
+            <pre className="json-block pretty-block json-tree-content-pretty">{contentPrettyJSON}</pre>
           )}
-          {isContainer && expanded && (
+          {contentCandidate.format === 'markdown' && (
+            <div className="markdown-view json-tree-content-pretty">
+              <ReactMarkdown>{contentCandidate.text}</ReactMarkdown>
+            </div>
+          )}
+          {contentCandidate.format === 'text' && (
+            <pre className="json-block pretty-block json-tree-content-pretty">{contentCandidate.text}</pre>
+          )}
+          {isContainer && (
             <div className="json-tree-children">
               {entries.map(([entryKey, entryValue]) => (
                 <JsonTreeNode
@@ -200,7 +224,7 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
                   label={isArray ? `[${entryKey}]` : entryKey}
                   value={entryValue}
                   depth={depth + 1}
-                  onPretty={onPretty}
+                  onRaw={onRaw}
                 />
               ))}
               {entries.length === 0 && <div className="json-tree-empty">(empty)</div>}
@@ -209,7 +233,7 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
         </div>
       )}
 
-      {isContainer && expanded && !isContentNode && (
+      {isContainer && !isContentNode && (
         <div className="json-tree-children">
           {entries.map(([entryKey, entryValue]) => (
             <JsonTreeNode
@@ -217,7 +241,7 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
               label={isArray ? `[${entryKey}]` : entryKey}
               value={entryValue}
               depth={depth + 1}
-              onPretty={onPretty}
+              onRaw={onRaw}
             />
           ))}
           {entries.length === 0 && <div className="json-tree-empty">(empty)</div>}
@@ -227,10 +251,10 @@ function JsonTreeNode({ label, value, depth = 0, onPretty }: JsonTreeNodeProps) 
   );
 }
 
-function JsonTree({ data, onPretty }: { data: unknown; onPretty: (candidate: PrettyCandidate) => void }) {
+function JsonTree({ data, onRaw }: { data: unknown; onRaw: (text: string) => void }) {
   return (
     <div className="json-tree">
-      <JsonTreeNode value={data} onPretty={onPretty} />
+      <JsonTreeNode value={data} onRaw={onRaw} />
     </div>
   );
 }
@@ -239,7 +263,7 @@ export default function ConversationDetailPage() {
   const { id } = useParams();
   const [item, setItem] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState('');
-  const [pretty, setPretty] = useState<PrettyCandidate | null>(null);
+  const [rawContent, setRawContent] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -249,9 +273,6 @@ export default function ConversationDetailPage() {
   }, [id]);
 
   const messages = item?.messages ?? [];
-  const prettyTitle = pretty ? `Pretty Print (${pretty.format.toUpperCase()})` : 'Pretty Print';
-  const prettyJSON = pretty && pretty.format === 'json' ? tryParseJSON(pretty.text) : null;
-
   if (error) return <div className="page"><div className="error-banner">{error}</div></div>;
   if (!item) return <div className="loading">Loading…</div>;
 
@@ -293,7 +314,7 @@ export default function ConversationDetailPage() {
               <td className="mono">{shortHash(m.parent_sha256)}</td>
               <td>
                 <div className="message-content-cell">
-                  <JsonTree data={m.content} onPretty={setPretty} />
+                  <JsonTree data={m.content} onRaw={setRawContent} />
                 </div>
               </td>
             </tr>
@@ -304,25 +325,15 @@ export default function ConversationDetailPage() {
         </tbody>
       </table>
 
-      {pretty && (
-        <div className="modal-overlay" role="dialog" aria-modal="true" onClick={() => setPretty(null)}>
+      {rawContent !== null && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" onClick={() => setRawContent(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h4>{prettyTitle}</h4>
-              <button className="btn btn-sm" onClick={() => setPretty(null)}>Close</button>
+              <h4>Raw Content</h4>
+              <button className="btn btn-sm" onClick={() => setRawContent(null)}>Close</button>
             </div>
             <div className="modal-body">
-              {pretty.format === 'json' && prettyJSON && (
-                <pre className="json-block pretty-block">{prettyJSON}</pre>
-              )}
-              {pretty.format === 'markdown' && (
-                <div className="markdown-view">
-                  <ReactMarkdown>{pretty.text}</ReactMarkdown>
-                </div>
-              )}
-              {pretty.format === 'text' && (
-                <pre className="json-block pretty-block">{pretty.text}</pre>
-              )}
+              <pre className="json-block pretty-block">{rawContent}</pre>
             </div>
           </div>
         </div>
