@@ -1,0 +1,3 @@
+#!/bin/bash
+
+ssh -t modelhawk-postgres.home "sudo -u postgres psql modelhawk"
