@@ -428,6 +428,224 @@ body {
   word-break: break-word;
 }
 
+.message-content-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.json-tree {
+  width: 100%;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+  font-size: 0.78rem;
+}
+
+.json-tree-node {
+  width: 100%;
+}
+
+.json-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  line-height: 1.5;
+  min-height: 1.4rem;
+}
+
+.json-tree-toggle,
+.json-tree-toggle-placeholder {
+  width: 1.2rem;
+  height: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.json-tree-toggle {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  font-size: 0.7rem;
+}
+
+.json-tree-toggle:hover {
+  color: var(--text);
+}
+
+.json-tree-key {
+  color: #93c5fd;
+}
+
+.json-tree-sep {
+  color: var(--text-muted);
+}
+
+.json-tree-leaf {
+  color: var(--text-muted);
+  font-family: inherit;
+  word-break: break-word;
+}
+
+.json-tree-children {
+  margin-left: 1.25rem;
+  padding-left: 0.45rem;
+  border-left: 1px dashed var(--border);
+}
+
+.json-tree-empty {
+  color: var(--text-muted);
+  margin-left: 1.55rem;
+  font-size: 0.72rem;
+}
+
+.json-tree-content-panel {
+  margin-left: 1.55rem;
+  margin-top: 0.08rem;
+  margin-bottom: 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 0.3rem 0.35rem;
+}
+
+.json-tree-content-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-bottom: 0.25rem;
+}
+
+.json-tree-content-text {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.json-tree-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.05rem;
+  min-width: 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+  font-size: 0.62rem;
+  line-height: 1;
+  padding: 0 0.24rem;
+  cursor: pointer;
+}
+
+.json-tree-action-btn:hover {
+  color: var(--text);
+  border-color: #3a3f50;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.json-tree-action-pp {
+  letter-spacing: 0.02em;
+}
+
+.json-tree-action-icon {
+  font-size: 0.7rem;
+  padding: 0;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.modal {
+  width: min(980px, 96vw);
+  max-height: 90vh;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-header h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.modal-body {
+  padding: 1rem;
+  overflow: auto;
+}
+
+.pretty-block {
+  margin: 0;
+}
+
+.markdown-view {
+  line-height: 1.6;
+}
+
+.markdown-view h1,
+.markdown-view h2,
+.markdown-view h3,
+.markdown-view h4,
+.markdown-view h5,
+.markdown-view h6 {
+  margin: 1rem 0 0.5rem;
+}
+
+.markdown-view p,
+.markdown-view ul,
+.markdown-view ol,
+.markdown-view pre,
+.markdown-view blockquote,
+.markdown-view table {
+  margin: 0.75rem 0;
+}
+
+.markdown-view code {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+}
+
+.markdown-view pre {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  overflow: auto;
+}
+
+.markdown-view pre code {
+  background: transparent;
+  padding: 0;
+}
+
 /* Error */
 .error-banner {
   background: rgba(239, 68, 68, 0.15);

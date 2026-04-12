@@ -59,15 +59,20 @@ clean:
 # Sub targets
 ##################
 
-GO_FILES       := $(wildcard analyzer/*.go analyzer/**/*.go) go.mod go.sum $(shell find vendor -type f)
-FRONTEND_FILES := $(wildcard \
+GO_FILES       := $(shell find analyzer -type f -name "*.go") go.mod go.sum $(shell find vendor -type f)
+FRONTEND_SRC_FILES := $(shell find analyzer/webapp/frontend/src -type f)
+FRONTEND_PUBLIC_FILES := $(shell find analyzer/webapp/frontend/public -type f)
+FRONTEND_FILES := \
 	analyzer/webapp/frontend/package.json \
 	analyzer/webapp/frontend/package-lock.json \
-	analyzer/webapp/frontend/*.ts \
-	analyzer/webapp/frontend/*.js \
-	analyzer/webapp/frontend/*.html \
-	analyzer/webapp/frontend/src/**/* \
-	analyzer/webapp/frontend/public/*)
+	analyzer/webapp/frontend/index.html \
+	analyzer/webapp/frontend/eslint.config.js \
+	analyzer/webapp/frontend/vite.config.ts \
+	analyzer/webapp/frontend/tsconfig.json \
+	analyzer/webapp/frontend/tsconfig.app.json \
+	analyzer/webapp/frontend/tsconfig.node.json \
+	$(FRONTEND_SRC_FILES) \
+	$(FRONTEND_PUBLIC_FILES)
 
 .go-tests-passed: $(GO_FILES)
 	go test -v ./...
