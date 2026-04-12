@@ -1,4 +1,5 @@
 MIGRATIONS_DIR := db/migrations
+MIGRATIONS_FILES := $(shell find $(MIGRATIONS_DIR) -type f)
 
 .PHONY: build
 build: modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
@@ -29,6 +30,46 @@ sqlboiler:
 			modelhawk-sqlboiler
 	docker-compose -f db/docker-compose.sqlboiler.yml down
 	docker image rm modelhawk-sqlboiler
+
+db/schema.sql: $(MIGRATIONS_FILES)
+	# Ensure stale/dirty migration state from prior failed runs is removed.
+	-docker-compose -f db/docker-compose.sqlboiler.yml down --volumes --remove-orphans
+	docker-compose -f db/docker-compose.sqlboiler.yml up --detach
+	@echo "Waiting for PostgreSQL to be ready..."
+	@until docker exec modelhawk-postgres pg_isready -U postgres > /dev/null 2>&1; do sleep 1; done
+	@echo "PostgreSQL is ready!"
+	@echo "Applying migrations..."
+	@DB_NETWORK=$$(docker inspect -f '{{range $$k, $$v := .NetworkSettings.Networks}}{{$$k}}{{end}}' modelhawk-postgres); \
+		docker run --rm \
+			--network "$$DB_NETWORK" \
+			-v "$(PWD)":/workspace \
+			migrate/migrate:v4.18.3 \
+			-path /workspace/$(MIGRATIONS_DIR) \
+			-database "postgres://postgres:postgres@modelhawk-postgres:5432/modelhawk?sslmode=disable" \
+			up
+	@echo "Dumping schema to $@..."
+	@TMP_SCHEMA=$$(mktemp); \
+		docker exec modelhawk-postgres pg_dump \
+			-U postgres \
+			-d modelhawk \
+			--schema-only \
+			--no-owner \
+			--no-privileges > "$$TMP_SCHEMA"; \
+		{ \
+			echo "-- GENERATED FILE: produced by make schema from all migrations in db/migrations."; \
+			echo "-- Do not edit manually."; \
+			echo; \
+			awk '!/^\\restrict / \
+				&& !/^\\unrestrict / \
+				&& !/^-- Dumped from database version/ \
+				&& !/^-- Dumped by pg_dump version/ \
+				&& !/^SELECT / \
+				&& !/^ALTER SEQUENCE / \
+				&& !/^SET /' "$$TMP_SCHEMA"; \
+		} > $@; \
+		rm -f "$$TMP_SCHEMA"
+	@echo "✅ Wrote $@"
+	docker-compose -f db/docker-compose.sqlboiler.yml down
 
 .PHONY: deploy-analyzer
 deploy-analyzer: modelhawk-server-linux-amd64 modelhawk-cli-linux-amd64 modelhawk-consumer-linux-amd64
