@@ -22,8 +22,51 @@ type Service struct {
 }
 
 type ConversationListItem struct {
-	App               string     `json:"app" boil:"app"`
-	LastMessageSentAt *time.Time `json:"last_message_sent_at" boil:"last_message_sent_at"`
+	App               string     `json:"app"`
+	LastMessageSentAt *time.Time `json:"last_message_sent_at"`
+}
+
+type Session struct {
+	App          string              `json:"app"`
+	FirstMsgTime time.Time           `json:"first_msg_time"`
+	LastMsgTIme  time.Time           `json:"last_msg_time"`
+	Messages     models.MessageSlice `json:"messages"`
+}
+
+func NewSession(app string, messages models.MessageSlice) (*Session, error) {
+	if len(messages) == 0 {
+		return nil, fmt.Errorf("no messages provided")
+	}
+
+	lastMsg := messages[0]
+	firstMsg := messages[len(messages)-1]
+	lastMsgTs, err := getMsgTimestamp(lastMsg)
+	if err != nil {
+		// return nil, fmt.Errorf("failed to get timestamp for last message: %w", err)
+	}
+	firstMsgTs, err := getMsgTimestamp(firstMsg)
+	if err != nil {
+		// return nil, fmt.Errorf("failed to get timestamp for first message: %w", err)
+	}
+
+	return &Session{
+		App:          app,
+		FirstMsgTime: firstMsgTs,
+		LastMsgTIme:  lastMsgTs,
+		Messages:     messages,
+	}, nil
+}
+
+func getMsgTimestamp(msg *models.Message) (time.Time, error) {
+	var pbMsg pb.Message
+	if err := protojson.Unmarshal(msg.Content, &pbMsg); err != nil {
+		return time.Time{}, fmt.Errorf("failed to unmarshal message content: %w", err)
+	}
+	ts := pbMsg.GetTimestamp()
+	if ts == nil {
+		return time.Time{}, fmt.Errorf("message content missing timestamp")
+	}
+	return ts.AsTime(), nil
 }
 
 func NewService(logger *log.Logger, db *sql.DB) *Service {
@@ -88,11 +131,11 @@ LIMIT 1;
 	return &stored, nil
 }
 
-func (s *Service) GetAllMessages(ctx context.Context) ([]*models.Message, error) {
+func (s *Service) GetAllMessages(ctx context.Context) (models.MessageSlice, error) {
 	return models.Messages().All(ctx, s.db)
 }
 
-func (s *Service) List(ctx context.Context, page, perPage int) ([]*models.Conversation, int64, error) {
+func (s *Service) List(ctx context.Context, page, perPage int) (models.ConversationSlice, int64, error) {
 	offset := (page - 1) * perPage
 
 	// count convs
@@ -138,6 +181,38 @@ func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.M
 	return storedMessages, nil
 }
 
+func (s *Service) GetSessions(ctx context.Context, app string) ([]*Session, error) {
+	leaves, err := s.GetLeaves(ctx, app)
+	if err != nil {
+		return nil, fmt.Errorf("get leaves: %w", err)
+	}
+
+	sessions := make([]*Session, 0, len(leaves))
+	for _, leaf := range leaves {
+		sessionMessages, err := s.GetSession(ctx, leaf.ID)
+		if err != nil {
+			return nil, fmt.Errorf("get session for leaf %d: %w", leaf.ID, err)
+		}
+		session, err := NewSession(app, sessionMessages)
+		if err != nil {
+			return nil, fmt.Errorf("create session for leaf %d: %w", leaf.ID, err)
+		}
+		sessions = append(sessions, session)
+	}
+
+	return sessions, nil
+}
+
+func (s *Service) GetLeaves(ctx context.Context, app string) (models.MessageSlice, error) {
+	query := "SELECT * FROM " + models.TableNames.Messages +
+		" WHERE " + models.MessageColumns.App + " = $1 AND " + models.MessageColumns.ID + " NOT IN (" +
+		" SELECT " + models.MessageColumns.ParentID + " FROM " + models.TableNames.Messages +
+		" WHERE " + models.MessageColumns.App + " = $1 AND " + models.MessageColumns.ParentID + " IS NOT NULL" +
+		")"
+	return models.Messages(qm.SQL(query, app)).All(ctx, s.db)
+}
+
+// GetSession returns the messages in a session, leaf first.
 func (s *Service) GetSession(ctx context.Context, leafMsgID int) (models.MessageSlice, error) {
 	query := "WITH RECURSIVE tree AS (" +
 		" SELECT * FROM " + models.TableNames.Messages + " WHERE " + models.MessageColumns.ID + " = $1" +

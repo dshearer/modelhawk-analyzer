@@ -311,7 +311,7 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	app := r.PathValue("app")
 
 	// get conversation
-	messages, err := h.convSvc.GetFullConversation(r.Context(), app)
+	sessions, err := h.convSvc.GetSessions(r.Context(), app)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
@@ -323,11 +323,17 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	if len(sessions) == 0 {
+		if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
+			h.logger.Printf("write json error: %v", err)
+		}
+		return
+	}
 
 	// return response
 	if err := writeJSON(w, http.StatusOK, map[string]any{
-		"app":       app,
-		"messages": messages,
+		"app":      app,
+		"sessions": sessions,
 	}); err != nil {
 		h.logger.Printf("write json error: %v", err)
 	}

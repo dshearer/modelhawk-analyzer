@@ -68,9 +68,16 @@ export interface AppMessage {
   created_at: string;
 }
 
-export interface AppHistoryDetail {
+export interface ConversationSession {
   app: string;
+  first_msg_time: string;
+  last_msg_time: string;
   messages: AppMessage[];
+}
+
+export interface ConversationDetail {
+  app: string;
+  sessions: ConversationSession[];
 }
 
 export interface PolicyRule {
@@ -125,7 +132,7 @@ export const data = {
   toolCall: (id: number) => request<ToolCall>(`/tool-calls/${id}`),
   conversations: (params?: Record<string, string>) =>
     request<ListResult<AppHistoryListItem>>(`/conversations?${new URLSearchParams(params)}`),
-  appHistory: (app: string) => request<AppHistoryDetail>(`/conversations/${encodeURIComponent(app)}`),
+  conversation: (app: string) => request<ConversationDetail>(`/conversations/${encodeURIComponent(app)}`),
   apps: () => request<string[]>('/apps'),
   toolNames: () => request<string[]>('/tool-names'),
   stats: () => request<Stats>('/stats'),

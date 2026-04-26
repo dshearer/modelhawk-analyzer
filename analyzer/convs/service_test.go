@@ -267,6 +267,121 @@ func (s *serviceTestSuite) TestList_PaginationHasStableTotalAndNoOverlapBetweenP
 	}
 }
 
+func (s *serviceTestSuite) TestGetLeaves_ReturnsOnlyLeafMessagesForApp() {
+	ctx := s.T().Context()
+	base := time.Now().UTC().Truncate(time.Microsecond)
+
+	// Build two separate branches for app1 that share the first message:
+	// msg1 <- msg2 <- msg3 and msg1 <- msg4 <- msg5.
+	// StoreMessages returns newest-first, so index 0 is the leaf for each branch.
+	app1 := "leaves-app-1"
+	msg1 := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base)}
+	msg2 := &pb.Message{Msg: &pb.Message_Assistant{Assistant: &pb.AssistantMessage{}}, Timestamp: timestamppb.New(base.Add(1 * time.Second))}
+	msg3 := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base.Add(2 * time.Second))}
+	storedApp1ChainA, err := s.service.StoreMessages(ctx, app1, []*pb.Message{msg1, msg2}, msg3)
+	s.Require().NoError(err)
+
+	msg4 := &pb.Message{Msg: &pb.Message_Assistant{Assistant: &pb.AssistantMessage{}}, Timestamp: timestamppb.New(base.Add(3 * time.Second))}
+	msg5 := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base.Add(4 * time.Second))}
+	storedApp1ChainB, err := s.service.StoreMessages(ctx, app1, []*pb.Message{msg1, msg4}, msg5)
+	s.Require().NoError(err)
+
+	// Add a separate app to confirm GetLeaves is scoped by app.
+	app2 := "leaves-app-2"
+	msgA := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base.Add(10 * time.Second))}
+	msgB := &pb.Message{Msg: &pb.Message_Assistant{Assistant: &pb.AssistantMessage{}}, Timestamp: timestamppb.New(base.Add(11 * time.Second))}
+	storedApp2Chain, err := s.service.StoreMessages(ctx, app2, []*pb.Message{msgA}, msgB)
+	s.Require().NoError(err)
+
+	// Act: query leaves for app1.
+	leaves, err := s.service.GetLeaves(ctx, app1)
+	s.Require().NoError(err)
+	s.Require().Len(leaves, 2, "expected two leaf messages for app1")
+
+	// Collect IDs for order-independent assertions.
+	returnedIDs := map[int]struct{}{}
+	for _, m := range leaves {
+		returnedIDs[m.ID] = struct{}{}
+		s.Equal(app1, m.App)
+	}
+
+	// Verify both app1 branch tips are returned.
+	app1LeafA := storedApp1ChainA[0]
+	app1LeafB := storedApp1ChainB[0]
+	_, hasLeafA := returnedIDs[app1LeafA.ID]
+	_, hasLeafB := returnedIDs[app1LeafB.ID]
+	s.True(hasLeafA, "expected chain A leaf in GetLeaves result")
+	s.True(hasLeafB, "expected chain B leaf in GetLeaves result")
+
+	// Verify app1 internal nodes are excluded.
+	for _, nonLeaf := range []*models.Message{storedApp1ChainA[1], storedApp1ChainA[2], storedApp1ChainB[1]} {
+		_, found := returnedIDs[nonLeaf.ID]
+		s.False(found, "did not expect non-leaf message %d in GetLeaves result", nonLeaf.ID)
+	}
+
+	// Verify app2 messages never leak into app1 results.
+	for _, app2Msg := range storedApp2Chain {
+		_, found := returnedIDs[app2Msg.ID]
+		s.False(found, "did not expect other app message %d in GetLeaves result", app2Msg.ID)
+	}
+}
+
+func (s *serviceTestSuite) TestGetLeaves_EmptyForUnknownApp() {
+	// Unknown apps should return an empty result, not ErrNoRows.
+	leaves, err := s.service.GetLeaves(s.T().Context(), "unknown-app")
+	s.Require().NoError(err)
+	s.Empty(leaves)
+}
+
+func (s *serviceTestSuite) TestGetSession_ReturnsLeafToRootChain() {
+	ctx := s.T().Context()
+	base := time.Now().UTC().Truncate(time.Microsecond)
+
+	// Build one 3-message chain for app1.
+	app1 := "session-app-1"
+	msg1 := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base)}
+	msg2 := &pb.Message{Msg: &pb.Message_Assistant{Assistant: &pb.AssistantMessage{}}, Timestamp: timestamppb.New(base.Add(1 * time.Second))}
+	msg3 := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base.Add(2 * time.Second))}
+	storedApp1Chain, err := s.service.StoreMessages(ctx, app1, []*pb.Message{msg1, msg2}, msg3)
+	s.Require().NoError(err)
+
+	// Add another app chain to verify GetSession only follows ancestors of the requested leaf.
+	app2 := "session-app-2"
+	msgA := &pb.Message{Msg: &pb.Message_User{User: &pb.UserMessage{}}, Timestamp: timestamppb.New(base.Add(10 * time.Second))}
+	msgB := &pb.Message{Msg: &pb.Message_Assistant{Assistant: &pb.AssistantMessage{}}, Timestamp: timestamppb.New(base.Add(11 * time.Second))}
+	storedApp2Chain, err := s.service.StoreMessages(ctx, app2, []*pb.Message{msgA}, msgB)
+	s.Require().NoError(err)
+
+	// StoreMessages returns leaf-first, so index 0 is the leaf id for chain lookup.
+	leafID := storedApp1Chain[0].ID
+	session, err := s.service.GetSession(ctx, leafID)
+	s.Require().NoError(err)
+	s.Require().Len(session, 3, "expected 3 messages in session chain")
+
+	returnedIDs := map[int]struct{}{}
+	for _, m := range session {
+		returnedIDs[m.ID] = struct{}{}
+		s.Equal(app1, m.App)
+	}
+
+	for _, expected := range storedApp1Chain {
+		_, ok := returnedIDs[expected.ID]
+		s.True(ok, "expected app1 chain message %d in session result", expected.ID)
+	}
+
+	for _, other := range storedApp2Chain {
+		_, ok := returnedIDs[other.ID]
+		s.False(ok, "did not expect app2 message %d in session result", other.ID)
+	}
+}
+
+func (s *serviceTestSuite) TestGetSession_NotFound() {
+	session, err := s.service.GetSession(s.T().Context(), 999999999)
+	s.Require().Error(err)
+	s.ErrorIs(err, sql.ErrNoRows)
+	s.Nil(session)
+}
+
 func (s *serviceTestSuite) TestGetFullConversation_ReturnsAllMessagesForAppWithoutDuplicates() {
 	/*
 		Set up
