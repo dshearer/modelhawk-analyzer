@@ -23,52 +23,52 @@ import (
 
 // ConversationRuleViolation is an object representing the database table.
 type ConversationRuleViolation struct {
-	ID             int       `boil:"id" json:"id" toml:"id" yaml:"id"`
-	FrozenPolicyID int       `boil:"frozen_policy_id" json:"frozen_policy_id" toml:"frozen_policy_id" yaml:"frozen_policy_id"`
-	RuleIndex      int       `boil:"rule_index" json:"rule_index" toml:"rule_index" yaml:"rule_index"`
-	ConversationID int       `boil:"conversation_id" json:"conversation_id" toml:"conversation_id" yaml:"conversation_id"`
-	Description    string    `boil:"description" json:"description" toml:"description" yaml:"description"`
-	CreatedAt      time.Time `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
-	UpdatedAt      time.Time `boil:"updated_at" json:"updated_at" toml:"updated_at" yaml:"updated_at"`
+	ID              int       `boil:"id" json:"id" toml:"id" yaml:"id"`
+	FrozenPolicyID  int       `boil:"frozen_policy_id" json:"frozen_policy_id" toml:"frozen_policy_id" yaml:"frozen_policy_id"`
+	RuleIndex       int       `boil:"rule_index" json:"rule_index" toml:"rule_index" yaml:"rule_index"`
+	ConversationApp string    `boil:"conversation_app" json:"conversation_app" toml:"conversation_app" yaml:"conversation_app"`
+	Description     string    `boil:"description" json:"description" toml:"description" yaml:"description"`
+	CreatedAt       time.Time `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
+	UpdatedAt       time.Time `boil:"updated_at" json:"updated_at" toml:"updated_at" yaml:"updated_at"`
 
 	R *conversationRuleViolationR `boil:"-" json:"-" toml:"-" yaml:"-"`
 	L conversationRuleViolationL  `boil:"-" json:"-" toml:"-" yaml:"-"`
 }
 
 var ConversationRuleViolationColumns = struct {
-	ID             string
-	FrozenPolicyID string
-	RuleIndex      string
-	ConversationID string
-	Description    string
-	CreatedAt      string
-	UpdatedAt      string
+	ID              string
+	FrozenPolicyID  string
+	RuleIndex       string
+	ConversationApp string
+	Description     string
+	CreatedAt       string
+	UpdatedAt       string
 }{
-	ID:             "id",
-	FrozenPolicyID: "frozen_policy_id",
-	RuleIndex:      "rule_index",
-	ConversationID: "conversation_id",
-	Description:    "description",
-	CreatedAt:      "created_at",
-	UpdatedAt:      "updated_at",
+	ID:              "id",
+	FrozenPolicyID:  "frozen_policy_id",
+	RuleIndex:       "rule_index",
+	ConversationApp: "conversation_app",
+	Description:     "description",
+	CreatedAt:       "created_at",
+	UpdatedAt:       "updated_at",
 }
 
 var ConversationRuleViolationTableColumns = struct {
-	ID             string
-	FrozenPolicyID string
-	RuleIndex      string
-	ConversationID string
-	Description    string
-	CreatedAt      string
-	UpdatedAt      string
+	ID              string
+	FrozenPolicyID  string
+	RuleIndex       string
+	ConversationApp string
+	Description     string
+	CreatedAt       string
+	UpdatedAt       string
 }{
-	ID:             "conversation_rule_violation.id",
-	FrozenPolicyID: "conversation_rule_violation.frozen_policy_id",
-	RuleIndex:      "conversation_rule_violation.rule_index",
-	ConversationID: "conversation_rule_violation.conversation_id",
-	Description:    "conversation_rule_violation.description",
-	CreatedAt:      "conversation_rule_violation.created_at",
-	UpdatedAt:      "conversation_rule_violation.updated_at",
+	ID:              "conversation_rule_violation.id",
+	FrozenPolicyID:  "conversation_rule_violation.frozen_policy_id",
+	RuleIndex:       "conversation_rule_violation.rule_index",
+	ConversationApp: "conversation_rule_violation.conversation_app",
+	Description:     "conversation_rule_violation.description",
+	CreatedAt:       "conversation_rule_violation.created_at",
+	UpdatedAt:       "conversation_rule_violation.updated_at",
 }
 
 // Generated where
@@ -149,57 +149,38 @@ func (w whereHelpertime_Time) GTE(x time.Time) qm.QueryMod {
 }
 
 var ConversationRuleViolationWhere = struct {
-	ID             whereHelperint
-	FrozenPolicyID whereHelperint
-	RuleIndex      whereHelperint
-	ConversationID whereHelperint
-	Description    whereHelperstring
-	CreatedAt      whereHelpertime_Time
-	UpdatedAt      whereHelpertime_Time
+	ID              whereHelperint
+	FrozenPolicyID  whereHelperint
+	RuleIndex       whereHelperint
+	ConversationApp whereHelperstring
+	Description     whereHelperstring
+	CreatedAt       whereHelpertime_Time
+	UpdatedAt       whereHelpertime_Time
 }{
-	ID:             whereHelperint{field: "\"conversation_rule_violation\".\"id\""},
-	FrozenPolicyID: whereHelperint{field: "\"conversation_rule_violation\".\"frozen_policy_id\""},
-	RuleIndex:      whereHelperint{field: "\"conversation_rule_violation\".\"rule_index\""},
-	ConversationID: whereHelperint{field: "\"conversation_rule_violation\".\"conversation_id\""},
-	Description:    whereHelperstring{field: "\"conversation_rule_violation\".\"description\""},
-	CreatedAt:      whereHelpertime_Time{field: "\"conversation_rule_violation\".\"created_at\""},
-	UpdatedAt:      whereHelpertime_Time{field: "\"conversation_rule_violation\".\"updated_at\""},
+	ID:              whereHelperint{field: "\"conversation_rule_violation\".\"id\""},
+	FrozenPolicyID:  whereHelperint{field: "\"conversation_rule_violation\".\"frozen_policy_id\""},
+	RuleIndex:       whereHelperint{field: "\"conversation_rule_violation\".\"rule_index\""},
+	ConversationApp: whereHelperstring{field: "\"conversation_rule_violation\".\"conversation_app\""},
+	Description:     whereHelperstring{field: "\"conversation_rule_violation\".\"description\""},
+	CreatedAt:       whereHelpertime_Time{field: "\"conversation_rule_violation\".\"created_at\""},
+	UpdatedAt:       whereHelpertime_Time{field: "\"conversation_rule_violation\".\"updated_at\""},
 }
 
 // ConversationRuleViolationRels is where relationship names are stored.
 var ConversationRuleViolationRels = struct {
-	Conversation string
 	FrozenPolicy string
 }{
-	Conversation: "Conversation",
 	FrozenPolicy: "FrozenPolicy",
 }
 
 // conversationRuleViolationR is where relationships are stored.
 type conversationRuleViolationR struct {
-	Conversation *Conversation `boil:"Conversation" json:"Conversation" toml:"Conversation" yaml:"Conversation"`
 	FrozenPolicy *FrozenPolicy `boil:"FrozenPolicy" json:"FrozenPolicy" toml:"FrozenPolicy" yaml:"FrozenPolicy"`
 }
 
 // NewStruct creates a new relationship struct
 func (*conversationRuleViolationR) NewStruct() *conversationRuleViolationR {
 	return &conversationRuleViolationR{}
-}
-
-func (o *ConversationRuleViolation) GetConversation() *Conversation {
-	if o == nil {
-		return nil
-	}
-
-	return o.R.GetConversation()
-}
-
-func (r *conversationRuleViolationR) GetConversation() *Conversation {
-	if r == nil {
-		return nil
-	}
-
-	return r.Conversation
 }
 
 func (o *ConversationRuleViolation) GetFrozenPolicy() *FrozenPolicy {
@@ -222,8 +203,8 @@ func (r *conversationRuleViolationR) GetFrozenPolicy() *FrozenPolicy {
 type conversationRuleViolationL struct{}
 
 var (
-	conversationRuleViolationAllColumns            = []string{"id", "frozen_policy_id", "rule_index", "conversation_id", "description", "created_at", "updated_at"}
-	conversationRuleViolationColumnsWithoutDefault = []string{"frozen_policy_id", "rule_index", "conversation_id", "description"}
+	conversationRuleViolationAllColumns            = []string{"id", "frozen_policy_id", "rule_index", "conversation_app", "description", "created_at", "updated_at"}
+	conversationRuleViolationColumnsWithoutDefault = []string{"frozen_policy_id", "rule_index", "conversation_app", "description"}
 	conversationRuleViolationColumnsWithDefault    = []string{"id", "created_at", "updated_at"}
 	conversationRuleViolationPrimaryKeyColumns     = []string{"id"}
 	conversationRuleViolationGeneratedColumns      = []string{}
@@ -634,17 +615,6 @@ func (q conversationRuleViolationQuery) Exists(ctx context.Context, exec boil.Co
 	return count > 0, nil
 }
 
-// Conversation pointed to by the foreign key.
-func (o *ConversationRuleViolation) Conversation(mods ...qm.QueryMod) conversationQuery {
-	queryMods := []qm.QueryMod{
-		qm.Where("\"id\" = ?", o.ConversationID),
-	}
-
-	queryMods = append(queryMods, mods...)
-
-	return Conversations(queryMods...)
-}
-
 // FrozenPolicy pointed to by the foreign key.
 func (o *ConversationRuleViolation) FrozenPolicy(mods ...qm.QueryMod) frozenPolicyQuery {
 	queryMods := []qm.QueryMod{
@@ -654,126 +624,6 @@ func (o *ConversationRuleViolation) FrozenPolicy(mods ...qm.QueryMod) frozenPoli
 	queryMods = append(queryMods, mods...)
 
 	return FrozenPolicies(queryMods...)
-}
-
-// LoadConversation allows an eager lookup of values, cached into the
-// loaded structs of the objects. This is for an N-1 relationship.
-func (conversationRuleViolationL) LoadConversation(ctx context.Context, e boil.ContextExecutor, singular bool, maybeConversationRuleViolation interface{}, mods queries.Applicator) error {
-	var slice []*ConversationRuleViolation
-	var object *ConversationRuleViolation
-
-	if singular {
-		var ok bool
-		object, ok = maybeConversationRuleViolation.(*ConversationRuleViolation)
-		if !ok {
-			object = new(ConversationRuleViolation)
-			ok = queries.SetFromEmbeddedStruct(&object, &maybeConversationRuleViolation)
-			if !ok {
-				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", object, maybeConversationRuleViolation))
-			}
-		}
-	} else {
-		s, ok := maybeConversationRuleViolation.(*[]*ConversationRuleViolation)
-		if ok {
-			slice = *s
-		} else {
-			ok = queries.SetFromEmbeddedStruct(&slice, maybeConversationRuleViolation)
-			if !ok {
-				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", slice, maybeConversationRuleViolation))
-			}
-		}
-	}
-
-	args := make(map[interface{}]struct{})
-	if singular {
-		if object.R == nil {
-			object.R = &conversationRuleViolationR{}
-		}
-		args[object.ConversationID] = struct{}{}
-
-	} else {
-		for _, obj := range slice {
-			if obj.R == nil {
-				obj.R = &conversationRuleViolationR{}
-			}
-
-			args[obj.ConversationID] = struct{}{}
-
-		}
-	}
-
-	if len(args) == 0 {
-		return nil
-	}
-
-	argsSlice := make([]interface{}, len(args))
-	i := 0
-	for arg := range args {
-		argsSlice[i] = arg
-		i++
-	}
-
-	query := NewQuery(
-		qm.From(`conversations`),
-		qm.WhereIn(`conversations.id in ?`, argsSlice...),
-	)
-	if mods != nil {
-		mods.Apply(query)
-	}
-
-	results, err := query.QueryContext(ctx, e)
-	if err != nil {
-		return errors.Wrap(err, "failed to eager load Conversation")
-	}
-
-	var resultSlice []*Conversation
-	if err = queries.Bind(results, &resultSlice); err != nil {
-		return errors.Wrap(err, "failed to bind eager loaded slice Conversation")
-	}
-
-	if err = results.Close(); err != nil {
-		return errors.Wrap(err, "failed to close results of eager load for conversations")
-	}
-	if err = results.Err(); err != nil {
-		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for conversations")
-	}
-
-	if len(conversationAfterSelectHooks) != 0 {
-		for _, obj := range resultSlice {
-			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
-				return err
-			}
-		}
-	}
-
-	if len(resultSlice) == 0 {
-		return nil
-	}
-
-	if singular {
-		foreign := resultSlice[0]
-		object.R.Conversation = foreign
-		if foreign.R == nil {
-			foreign.R = &conversationR{}
-		}
-		foreign.R.ConversationRuleViolations = append(foreign.R.ConversationRuleViolations, object)
-		return nil
-	}
-
-	for _, local := range slice {
-		for _, foreign := range resultSlice {
-			if local.ConversationID == foreign.ID {
-				local.R.Conversation = foreign
-				if foreign.R == nil {
-					foreign.R = &conversationR{}
-				}
-				foreign.R.ConversationRuleViolations = append(foreign.R.ConversationRuleViolations, local)
-				break
-			}
-		}
-	}
-
-	return nil
 }
 
 // LoadFrozenPolicy allows an eager lookup of values, cached into the
@@ -891,81 +741,6 @@ func (conversationRuleViolationL) LoadFrozenPolicy(ctx context.Context, e boil.C
 				break
 			}
 		}
-	}
-
-	return nil
-}
-
-// SetConversationG of the conversationRuleViolation to the related item.
-// Sets o.R.Conversation to related.
-// Adds o to related.R.ConversationRuleViolations.
-// Uses the global database handle.
-func (o *ConversationRuleViolation) SetConversationG(ctx context.Context, insert bool, related *Conversation) error {
-	return o.SetConversation(ctx, boil.GetContextDB(), insert, related)
-}
-
-// SetConversationP of the conversationRuleViolation to the related item.
-// Sets o.R.Conversation to related.
-// Adds o to related.R.ConversationRuleViolations.
-// Panics on error.
-func (o *ConversationRuleViolation) SetConversationP(ctx context.Context, exec boil.ContextExecutor, insert bool, related *Conversation) {
-	if err := o.SetConversation(ctx, exec, insert, related); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// SetConversationGP of the conversationRuleViolation to the related item.
-// Sets o.R.Conversation to related.
-// Adds o to related.R.ConversationRuleViolations.
-// Uses the global database handle and panics on error.
-func (o *ConversationRuleViolation) SetConversationGP(ctx context.Context, insert bool, related *Conversation) {
-	if err := o.SetConversation(ctx, boil.GetContextDB(), insert, related); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// SetConversation of the conversationRuleViolation to the related item.
-// Sets o.R.Conversation to related.
-// Adds o to related.R.ConversationRuleViolations.
-func (o *ConversationRuleViolation) SetConversation(ctx context.Context, exec boil.ContextExecutor, insert bool, related *Conversation) error {
-	var err error
-	if insert {
-		if err = related.Insert(ctx, exec, boil.Infer()); err != nil {
-			return errors.Wrap(err, "failed to insert into foreign table")
-		}
-	}
-
-	updateQuery := fmt.Sprintf(
-		"UPDATE \"conversation_rule_violation\" SET %s WHERE %s",
-		strmangle.SetParamNames("\"", "\"", 1, []string{"conversation_id"}),
-		strmangle.WhereClause("\"", "\"", 2, conversationRuleViolationPrimaryKeyColumns),
-	)
-	values := []interface{}{related.ID, o.ID}
-
-	if boil.IsDebug(ctx) {
-		writer := boil.DebugWriterFrom(ctx)
-		fmt.Fprintln(writer, updateQuery)
-		fmt.Fprintln(writer, values)
-	}
-	if _, err = exec.ExecContext(ctx, updateQuery, values...); err != nil {
-		return errors.Wrap(err, "failed to update local table")
-	}
-
-	o.ConversationID = related.ID
-	if o.R == nil {
-		o.R = &conversationRuleViolationR{
-			Conversation: related,
-		}
-	} else {
-		o.R.Conversation = related
-	}
-
-	if related.R == nil {
-		related.R = &conversationR{
-			ConversationRuleViolations: ConversationRuleViolationSlice{o},
-		}
-	} else {
-		related.R.ConversationRuleViolations = append(related.R.ConversationRuleViolations, o)
 	}
 
 	return nil

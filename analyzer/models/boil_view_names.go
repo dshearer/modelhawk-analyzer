@@ -4,4 +4,7 @@
 package models
 
 var ViewNames = struct {
-}{}
+	Conversations string
+}{
+	Conversations: "conversations",
+}

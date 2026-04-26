@@ -311,7 +311,7 @@ FROM (
     mrv.description,
     mrv.message_id AS message_id,
 		m.app AS message_app,
-		m.sent_at AS message_sent_at,
+		(m.content->>'timestamp')::timestamptz AS message_sent_at,
 		m.content::text AS message_content,
     NULL::int AS conversation_id,
 		NULL::text AS conversation_app,
@@ -336,13 +336,13 @@ FROM (
 		NULL::text AS message_app,
 		NULL::timestamptz AS message_sent_at,
 		NULL::text AS message_content,
-    crv.conversation_id,
+    NULL::int AS conversation_id,
 		c.app AS conversation_app,
-		c.updated_at AS conversation_updated_at,
+		c.last_message_sent_at AS conversation_updated_at,
     crv.created_at,
     crv.updated_at
   FROM ` + models.TableNames.ConversationRuleViolation + ` crv
-	JOIN ` + models.TableNames.Conversations + ` c ON c.id = crv.conversation_id
+	JOIN ` + models.ViewNames.Conversations + ` c ON c.app = crv.conversation_app
   JOIN ` + models.TableNames.FrozenPolicy + ` fp ON fp.id = crv.frozen_policy_id
 	` + listConversationWhere + `
 ) v
@@ -526,17 +526,17 @@ func (s *Service) DeleteMessageRuleViolation(ctx context.Context, id int) error 
 	return nil
 }
 
-func (s *Service) CreateConversationRuleViolation(ctx context.Context, frozenPolicyID, ruleIndex, conversationID int, description string) (*models.ConversationRuleViolation, error) {
+func (s *Service) CreateConversationRuleViolation(ctx context.Context, frozenPolicyID, ruleIndex int, conversationApp string, description string) (*models.ConversationRuleViolation, error) {
 	v := &models.ConversationRuleViolation{
-		FrozenPolicyID: frozenPolicyID,
-		RuleIndex:      ruleIndex,
-		ConversationID: conversationID,
-		Description:    description,
+		FrozenPolicyID:  frozenPolicyID,
+		RuleIndex:       ruleIndex,
+		ConversationApp: conversationApp,
+		Description:     description,
 	}
 	if err := v.Insert(ctx, s.db, boil.Whitelist(
 		models.ConversationRuleViolationColumns.FrozenPolicyID,
 		models.ConversationRuleViolationColumns.RuleIndex,
-		models.ConversationRuleViolationColumns.ConversationID,
+		models.ConversationRuleViolationColumns.ConversationApp,
 		models.ConversationRuleViolationColumns.Description,
 	)); err != nil {
 		return nil, fmt.Errorf("insert conversation rule violation: %w", err)

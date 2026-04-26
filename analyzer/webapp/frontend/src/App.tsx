@@ -23,7 +23,7 @@ export default function App() {
           <Route path="/tool-calls" element={<ToolCallsPage />} />
           <Route path="/tool-calls/:id" element={<ToolCallDetailPage />} />
           <Route path="/conversations" element={<ConversationsPage />} />
-          <Route path="/conversations/:id" element={<ConversationDetailPage />} />
+          <Route path="/conversations/:app" element={<ConversationDetailPage />} />
           <Route path="/policies" element={<PoliciesPage />} />
           <Route path="/policies/:id" element={<PolicyDetailPage />} />
           <Route path="/violations" element={<ViolationsPage />} />

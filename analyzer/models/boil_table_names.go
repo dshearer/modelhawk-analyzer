@@ -5,7 +5,6 @@ package models
 
 var TableNames = struct {
 	ConversationRuleViolation string
-	Conversations             string
 	CopilotRuntimeTokens      string
 	FrozenPolicy              string
 	MessageRuleViolation      string
@@ -18,7 +17,6 @@ var TableNames = struct {
 	WebauthnCredentials       string
 }{
 	ConversationRuleViolation: "conversation_rule_violation",
-	Conversations:             "conversations",
 	CopilotRuntimeTokens:      "copilot_runtime_tokens",
 	FrozenPolicy:              "frozen_policy",
 	MessageRuleViolation:      "message_rule_violation",

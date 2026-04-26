@@ -18,7 +18,7 @@ CREATE TABLE public.conversation_rule_violation (
     id integer NOT NULL,
     frozen_policy_id integer NOT NULL,
     rule_index integer NOT NULL,
-    conversation_id integer NOT NULL,
+    conversation_app character varying(255) NOT NULL,
     description text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
@@ -45,35 +45,28 @@ CREATE SEQUENCE public.conversation_rule_violation_id_seq
 
 
 --
--- Name: conversations; Type: TABLE; Schema: public; Owner: -
+-- Name: messages; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.conversations (
+CREATE TABLE public.messages (
     id integer NOT NULL,
     app character varying(255) NOT NULL,
-    latest_message_id integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    content jsonb NOT NULL,
+    content_sha256 bytea NOT NULL,
+    parent_id integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
 --
--- Name: conversations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: conversations; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE SEQUENCE public.conversations_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: conversations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
+CREATE VIEW public.conversations AS
+ SELECT app,
+    max(((content ->> 'timestamp'::text))::timestamp with time zone) AS last_message_sent_at
+   FROM public.messages
+  GROUP BY app;
 
 
 --
@@ -156,21 +149,6 @@ CREATE SEQUENCE public.message_rule_violation_id_seq
 -- Name: message_rule_violation_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
-
-
---
--- Name: messages; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.messages (
-    id integer NOT NULL,
-    sha256 bytea NOT NULL,
-    app character varying(255) NOT NULL,
-    sent_at timestamp with time zone NOT NULL,
-    content jsonb NOT NULL,
-    parent_id integer,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
-);
 
 
 --
@@ -335,13 +313,6 @@ ALTER TABLE ONLY public.conversation_rule_violation ALTER COLUMN id SET DEFAULT 
 
 
 --
--- Name: conversations id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.conversations ALTER COLUMN id SET DEFAULT nextval('public.conversations_id_seq'::regclass);
-
-
---
 -- Name: frozen_policy id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -388,7 +359,7 @@ ALTER TABLE ONLY public.tool_calls ALTER COLUMN id SET DEFAULT nextval('public.t
 --
 
 ALTER TABLE ONLY public.conversation_rule_violation
-    ADD CONSTRAINT conversation_rule_violation_frozen_policy_id_rule_index_con_key UNIQUE (frozen_policy_id, rule_index, conversation_id);
+    ADD CONSTRAINT conversation_rule_violation_frozen_policy_id_rule_index_con_key UNIQUE (frozen_policy_id, rule_index, conversation_app);
 
 
 --
@@ -397,14 +368,6 @@ ALTER TABLE ONLY public.conversation_rule_violation
 
 ALTER TABLE ONLY public.conversation_rule_violation
     ADD CONSTRAINT conversation_rule_violation_pkey PRIMARY KEY (id);
-
-
---
--- Name: conversations conversations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.conversations
-    ADD CONSTRAINT conversations_pkey PRIMARY KEY (id);
 
 
 --
@@ -456,14 +419,6 @@ ALTER TABLE ONLY public.messages
 
 
 --
--- Name: messages messages_sha256_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.messages
-    ADD CONSTRAINT messages_sha256_key UNIQUE (sha256);
-
-
---
 -- Name: policies policies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -512,10 +467,24 @@ ALTER TABLE ONLY public.webauthn_credentials
 
 
 --
--- Name: idx_conversations_app; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_messages_app; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_conversations_app ON public.conversations USING btree (app);
+CREATE INDEX idx_messages_app ON public.messages USING btree (app);
+
+
+--
+-- Name: idx_messages_app_content_sha256_parent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_messages_app_content_sha256_parent_id ON public.messages USING btree (app, content_sha256, parent_id);
+
+
+--
+-- Name: idx_messages_parent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_messages_parent_id ON public.messages USING btree (parent_id);
 
 
 --
@@ -540,27 +509,11 @@ CREATE INDEX idx_webauthn_credentials_user_id ON public.webauthn_credentials USI
 
 
 --
--- Name: conversation_rule_violation conversation_rule_violation_conversation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.conversation_rule_violation
-    ADD CONSTRAINT conversation_rule_violation_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
-
-
---
 -- Name: conversation_rule_violation conversation_rule_violation_frozen_policy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.conversation_rule_violation
     ADD CONSTRAINT conversation_rule_violation_frozen_policy_id_fkey FOREIGN KEY (frozen_policy_id) REFERENCES public.frozen_policy(id);
-
-
---
--- Name: conversations conversations_latest_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.conversations
-    ADD CONSTRAINT conversations_latest_message_id_fkey FOREIGN KEY (latest_message_id) REFERENCES public.messages(id);
 
 
 --

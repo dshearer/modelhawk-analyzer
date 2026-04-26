@@ -53,12 +53,12 @@ func (w *BackfillWorker) Work(ctx context.Context, job *river.Job[BackfillArgs])
 	}
 
 	for _, msg := range msgs {
-		w.logger.Printf("BackfillWorker: Evaluating message: %x", msg.Sha256)
+		w.logger.Printf("BackfillWorker: Evaluating message: %x", msg.ID)
 		if err := w.evalSvc.EvaluateMessage(ctx, msg, job.Args.FrozenPolicyID); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return river.JobCancel(fmt.Errorf("can't find frozen policy with ID %v: %w", job.Args.FrozenPolicyID, err))
 			}
-			w.logger.Printf("BackfillWorker: Error evaluating message %x: %v", msg.Sha256, err)
+			w.logger.Printf("BackfillWorker: Error evaluating message %x: %v", msg.ID, err)
 			return err
 		}
 	}

@@ -25,52 +25,47 @@ import (
 
 // Message is an object representing the database table.
 type Message struct {
-	ID        int        `boil:"id" json:"id" toml:"id" yaml:"id"`
-	Sha256    []byte     `boil:"sha256" json:"sha256" toml:"sha256" yaml:"sha256"`
-	App       string     `boil:"app" json:"app" toml:"app" yaml:"app"`
-	SentAt    time.Time  `boil:"sent_at" json:"sent_at" toml:"sent_at" yaml:"sent_at"`
-	Content   types.JSON `boil:"content" json:"content" toml:"content" yaml:"content"`
-	ParentID  null.Int   `boil:"parent_id" json:"parent_id,omitempty" toml:"parent_id" yaml:"parent_id,omitempty"`
-	CreatedAt time.Time  `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
+	ID            int        `boil:"id" json:"id" toml:"id" yaml:"id"`
+	App           string     `boil:"app" json:"app" toml:"app" yaml:"app"`
+	Content       types.JSON `boil:"content" json:"content" toml:"content" yaml:"content"`
+	ContentSha256 []byte     `boil:"content_sha256" json:"content_sha256" toml:"content_sha256" yaml:"content_sha256"`
+	ParentID      null.Int   `boil:"parent_id" json:"parent_id,omitempty" toml:"parent_id" yaml:"parent_id,omitempty"`
+	CreatedAt     time.Time  `boil:"created_at" json:"created_at" toml:"created_at" yaml:"created_at"`
 
 	R *messageR `boil:"-" json:"-" toml:"-" yaml:"-"`
 	L messageL  `boil:"-" json:"-" toml:"-" yaml:"-"`
 }
 
 var MessageColumns = struct {
-	ID        string
-	Sha256    string
-	App       string
-	SentAt    string
-	Content   string
-	ParentID  string
-	CreatedAt string
+	ID            string
+	App           string
+	Content       string
+	ContentSha256 string
+	ParentID      string
+	CreatedAt     string
 }{
-	ID:        "id",
-	Sha256:    "sha256",
-	App:       "app",
-	SentAt:    "sent_at",
-	Content:   "content",
-	ParentID:  "parent_id",
-	CreatedAt: "created_at",
+	ID:            "id",
+	App:           "app",
+	Content:       "content",
+	ContentSha256: "content_sha256",
+	ParentID:      "parent_id",
+	CreatedAt:     "created_at",
 }
 
 var MessageTableColumns = struct {
-	ID        string
-	Sha256    string
-	App       string
-	SentAt    string
-	Content   string
-	ParentID  string
-	CreatedAt string
+	ID            string
+	App           string
+	Content       string
+	ContentSha256 string
+	ParentID      string
+	CreatedAt     string
 }{
-	ID:        "messages.id",
-	Sha256:    "messages.sha256",
-	App:       "messages.app",
-	SentAt:    "messages.sent_at",
-	Content:   "messages.content",
-	ParentID:  "messages.parent_id",
-	CreatedAt: "messages.created_at",
+	ID:            "messages.id",
+	App:           "messages.app",
+	Content:       "messages.content",
+	ContentSha256: "messages.content_sha256",
+	ParentID:      "messages.parent_id",
+	CreatedAt:     "messages.created_at",
 }
 
 // Generated where
@@ -114,42 +109,37 @@ func (w whereHelpernull_Int) IsNull() qm.QueryMod    { return qmhelper.WhereIsNu
 func (w whereHelpernull_Int) IsNotNull() qm.QueryMod { return qmhelper.WhereIsNotNull(w.field) }
 
 var MessageWhere = struct {
-	ID        whereHelperint
-	Sha256    whereHelper__byte
-	App       whereHelperstring
-	SentAt    whereHelpertime_Time
-	Content   whereHelpertypes_JSON
-	ParentID  whereHelpernull_Int
-	CreatedAt whereHelpertime_Time
+	ID            whereHelperint
+	App           whereHelperstring
+	Content       whereHelpertypes_JSON
+	ContentSha256 whereHelper__byte
+	ParentID      whereHelpernull_Int
+	CreatedAt     whereHelpertime_Time
 }{
-	ID:        whereHelperint{field: "\"messages\".\"id\""},
-	Sha256:    whereHelper__byte{field: "\"messages\".\"sha256\""},
-	App:       whereHelperstring{field: "\"messages\".\"app\""},
-	SentAt:    whereHelpertime_Time{field: "\"messages\".\"sent_at\""},
-	Content:   whereHelpertypes_JSON{field: "\"messages\".\"content\""},
-	ParentID:  whereHelpernull_Int{field: "\"messages\".\"parent_id\""},
-	CreatedAt: whereHelpertime_Time{field: "\"messages\".\"created_at\""},
+	ID:            whereHelperint{field: "\"messages\".\"id\""},
+	App:           whereHelperstring{field: "\"messages\".\"app\""},
+	Content:       whereHelpertypes_JSON{field: "\"messages\".\"content\""},
+	ContentSha256: whereHelper__byte{field: "\"messages\".\"content_sha256\""},
+	ParentID:      whereHelpernull_Int{field: "\"messages\".\"parent_id\""},
+	CreatedAt:     whereHelpertime_Time{field: "\"messages\".\"created_at\""},
 }
 
 // MessageRels is where relationship names are stored.
 var MessageRels = struct {
-	Parent                     string
-	LatestMessageConversations string
-	MessageRuleViolations      string
-	ParentMessages             string
+	Parent                string
+	MessageRuleViolations string
+	ParentMessages        string
 }{
-	Parent:                     "Parent",
-	LatestMessageConversations: "LatestMessageConversations",
-	MessageRuleViolations:      "MessageRuleViolations",
-	ParentMessages:             "ParentMessages",
+	Parent:                "Parent",
+	MessageRuleViolations: "MessageRuleViolations",
+	ParentMessages:        "ParentMessages",
 }
 
 // messageR is where relationships are stored.
 type messageR struct {
-	Parent                     *Message                  `boil:"Parent" json:"Parent" toml:"Parent" yaml:"Parent"`
-	LatestMessageConversations ConversationSlice         `boil:"LatestMessageConversations" json:"LatestMessageConversations" toml:"LatestMessageConversations" yaml:"LatestMessageConversations"`
-	MessageRuleViolations      MessageRuleViolationSlice `boil:"MessageRuleViolations" json:"MessageRuleViolations" toml:"MessageRuleViolations" yaml:"MessageRuleViolations"`
-	ParentMessages             MessageSlice              `boil:"ParentMessages" json:"ParentMessages" toml:"ParentMessages" yaml:"ParentMessages"`
+	Parent                *Message                  `boil:"Parent" json:"Parent" toml:"Parent" yaml:"Parent"`
+	MessageRuleViolations MessageRuleViolationSlice `boil:"MessageRuleViolations" json:"MessageRuleViolations" toml:"MessageRuleViolations" yaml:"MessageRuleViolations"`
+	ParentMessages        MessageSlice              `boil:"ParentMessages" json:"ParentMessages" toml:"ParentMessages" yaml:"ParentMessages"`
 }
 
 // NewStruct creates a new relationship struct
@@ -171,22 +161,6 @@ func (r *messageR) GetParent() *Message {
 	}
 
 	return r.Parent
-}
-
-func (o *Message) GetLatestMessageConversations() ConversationSlice {
-	if o == nil {
-		return nil
-	}
-
-	return o.R.GetLatestMessageConversations()
-}
-
-func (r *messageR) GetLatestMessageConversations() ConversationSlice {
-	if r == nil {
-		return nil
-	}
-
-	return r.LatestMessageConversations
 }
 
 func (o *Message) GetMessageRuleViolations() MessageRuleViolationSlice {
@@ -225,8 +199,8 @@ func (r *messageR) GetParentMessages() MessageSlice {
 type messageL struct{}
 
 var (
-	messageAllColumns            = []string{"id", "sha256", "app", "sent_at", "content", "parent_id", "created_at"}
-	messageColumnsWithoutDefault = []string{"sha256", "app", "sent_at", "content"}
+	messageAllColumns            = []string{"id", "app", "content", "content_sha256", "parent_id", "created_at"}
+	messageColumnsWithoutDefault = []string{"app", "content", "content_sha256"}
 	messageColumnsWithDefault    = []string{"id", "parent_id", "created_at"}
 	messagePrimaryKeyColumns     = []string{"id"}
 	messageGeneratedColumns      = []string{}
@@ -648,20 +622,6 @@ func (o *Message) Parent(mods ...qm.QueryMod) messageQuery {
 	return Messages(queryMods...)
 }
 
-// LatestMessageConversations retrieves all the conversation's Conversations with an executor via latest_message_id column.
-func (o *Message) LatestMessageConversations(mods ...qm.QueryMod) conversationQuery {
-	var queryMods []qm.QueryMod
-	if len(mods) != 0 {
-		queryMods = append(queryMods, mods...)
-	}
-
-	queryMods = append(queryMods,
-		qm.Where("\"conversations\".\"latest_message_id\"=?", o.ID),
-	)
-
-	return Conversations(queryMods...)
-}
-
 // MessageRuleViolations retrieves all the message_rule_violation's MessageRuleViolations with an executor.
 func (o *Message) MessageRuleViolations(mods ...qm.QueryMod) messageRuleViolationQuery {
 	var queryMods []qm.QueryMod
@@ -806,119 +766,6 @@ func (messageL) LoadParent(ctx context.Context, e boil.ContextExecutor, singular
 					foreign.R = &messageR{}
 				}
 				foreign.R.ParentMessages = append(foreign.R.ParentMessages, local)
-				break
-			}
-		}
-	}
-
-	return nil
-}
-
-// LoadLatestMessageConversations allows an eager lookup of values, cached into the
-// loaded structs of the objects. This is for a 1-M or N-M relationship.
-func (messageL) LoadLatestMessageConversations(ctx context.Context, e boil.ContextExecutor, singular bool, maybeMessage interface{}, mods queries.Applicator) error {
-	var slice []*Message
-	var object *Message
-
-	if singular {
-		var ok bool
-		object, ok = maybeMessage.(*Message)
-		if !ok {
-			object = new(Message)
-			ok = queries.SetFromEmbeddedStruct(&object, &maybeMessage)
-			if !ok {
-				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", object, maybeMessage))
-			}
-		}
-	} else {
-		s, ok := maybeMessage.(*[]*Message)
-		if ok {
-			slice = *s
-		} else {
-			ok = queries.SetFromEmbeddedStruct(&slice, maybeMessage)
-			if !ok {
-				return errors.New(fmt.Sprintf("failed to set %T from embedded struct %T", slice, maybeMessage))
-			}
-		}
-	}
-
-	args := make(map[interface{}]struct{})
-	if singular {
-		if object.R == nil {
-			object.R = &messageR{}
-		}
-		args[object.ID] = struct{}{}
-	} else {
-		for _, obj := range slice {
-			if obj.R == nil {
-				obj.R = &messageR{}
-			}
-			args[obj.ID] = struct{}{}
-		}
-	}
-
-	if len(args) == 0 {
-		return nil
-	}
-
-	argsSlice := make([]interface{}, len(args))
-	i := 0
-	for arg := range args {
-		argsSlice[i] = arg
-		i++
-	}
-
-	query := NewQuery(
-		qm.From(`conversations`),
-		qm.WhereIn(`conversations.latest_message_id in ?`, argsSlice...),
-	)
-	if mods != nil {
-		mods.Apply(query)
-	}
-
-	results, err := query.QueryContext(ctx, e)
-	if err != nil {
-		return errors.Wrap(err, "failed to eager load conversations")
-	}
-
-	var resultSlice []*Conversation
-	if err = queries.Bind(results, &resultSlice); err != nil {
-		return errors.Wrap(err, "failed to bind eager loaded slice conversations")
-	}
-
-	if err = results.Close(); err != nil {
-		return errors.Wrap(err, "failed to close results in eager load on conversations")
-	}
-	if err = results.Err(); err != nil {
-		return errors.Wrap(err, "error occurred during iteration of eager loaded relations for conversations")
-	}
-
-	if len(conversationAfterSelectHooks) != 0 {
-		for _, obj := range resultSlice {
-			if err := obj.doAfterSelectHooks(ctx, e); err != nil {
-				return err
-			}
-		}
-	}
-	if singular {
-		object.R.LatestMessageConversations = resultSlice
-		for _, foreign := range resultSlice {
-			if foreign.R == nil {
-				foreign.R = &conversationR{}
-			}
-			foreign.R.LatestMessage = object
-		}
-		return nil
-	}
-
-	for _, foreign := range resultSlice {
-		for _, local := range slice {
-			if local.ID == foreign.LatestMessageID {
-				local.R.LatestMessageConversations = append(local.R.LatestMessageConversations, foreign)
-				if foreign.R == nil {
-					foreign.R = &conversationR{}
-				}
-				foreign.R.LatestMessage = local
 				break
 			}
 		}
@@ -1285,90 +1132,6 @@ func (o *Message) RemoveParent(ctx context.Context, exec boil.ContextExecutor, r
 		}
 		related.R.ParentMessages = related.R.ParentMessages[:ln-1]
 		break
-	}
-	return nil
-}
-
-// AddLatestMessageConversationsG adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.LatestMessageConversations.
-// Sets related.R.LatestMessage appropriately.
-// Uses the global database handle.
-func (o *Message) AddLatestMessageConversationsG(ctx context.Context, insert bool, related ...*Conversation) error {
-	return o.AddLatestMessageConversations(ctx, boil.GetContextDB(), insert, related...)
-}
-
-// AddLatestMessageConversationsP adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.LatestMessageConversations.
-// Sets related.R.LatestMessage appropriately.
-// Panics on error.
-func (o *Message) AddLatestMessageConversationsP(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*Conversation) {
-	if err := o.AddLatestMessageConversations(ctx, exec, insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// AddLatestMessageConversationsGP adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.LatestMessageConversations.
-// Sets related.R.LatestMessage appropriately.
-// Uses the global database handle and panics on error.
-func (o *Message) AddLatestMessageConversationsGP(ctx context.Context, insert bool, related ...*Conversation) {
-	if err := o.AddLatestMessageConversations(ctx, boil.GetContextDB(), insert, related...); err != nil {
-		panic(boil.WrapErr(err))
-	}
-}
-
-// AddLatestMessageConversations adds the given related objects to the existing relationships
-// of the message, optionally inserting them as new records.
-// Appends related to o.R.LatestMessageConversations.
-// Sets related.R.LatestMessage appropriately.
-func (o *Message) AddLatestMessageConversations(ctx context.Context, exec boil.ContextExecutor, insert bool, related ...*Conversation) error {
-	var err error
-	for _, rel := range related {
-		if insert {
-			rel.LatestMessageID = o.ID
-			if err = rel.Insert(ctx, exec, boil.Infer()); err != nil {
-				return errors.Wrap(err, "failed to insert into foreign table")
-			}
-		} else {
-			updateQuery := fmt.Sprintf(
-				"UPDATE \"conversations\" SET %s WHERE %s",
-				strmangle.SetParamNames("\"", "\"", 1, []string{"latest_message_id"}),
-				strmangle.WhereClause("\"", "\"", 2, conversationPrimaryKeyColumns),
-			)
-			values := []interface{}{o.ID, rel.ID}
-
-			if boil.IsDebug(ctx) {
-				writer := boil.DebugWriterFrom(ctx)
-				fmt.Fprintln(writer, updateQuery)
-				fmt.Fprintln(writer, values)
-			}
-			if _, err = exec.ExecContext(ctx, updateQuery, values...); err != nil {
-				return errors.Wrap(err, "failed to update foreign table")
-			}
-
-			rel.LatestMessageID = o.ID
-		}
-	}
-
-	if o.R == nil {
-		o.R = &messageR{
-			LatestMessageConversations: related,
-		}
-	} else {
-		o.R.LatestMessageConversations = append(o.R.LatestMessageConversations, related...)
-	}
-
-	for _, rel := range related {
-		if rel.R == nil {
-			rel.R = &conversationR{
-				LatestMessage: o,
-			}
-		} else {
-			rel.R.LatestMessage = o
-		}
 	}
 	return nil
 }

@@ -2,7 +2,6 @@ package webapp
 
 import (
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log"
@@ -12,7 +11,6 @@ import (
 	"time"
 
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
-	"github.com/aarondl/sqlboiler/v4/types"
 	"github.com/dylan/modelhawk-analyzer/analyzer/convs"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
 	"github.com/dylan/modelhawk-analyzer/analyzer/policies"
@@ -293,6 +291,9 @@ func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	if items == nil {
+		items = models.ConversationSlice{}
+	}
 
 	if err := writeJSON(w, http.StatusOK, listResult{
 		Items:      items,
@@ -306,17 +307,11 @@ func (h *DataHandler) ListConversations(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
-	// parse args
-	id, err := strconv.Atoi(r.PathValue("id"))
-	if err != nil {
-		if err := writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"}); err != nil {
-			h.logger.Printf("write json error: %v", err)
-		}
-		return
-	}
+	// get args
+	app := r.PathValue("app")
 
 	// get conversation
-	conv, messages, err := h.convSvc.GetFullConversation(r.Context(), id)
+	messages, err := h.convSvc.GetFullConversation(r.Context(), app)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			if err := writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"}); err != nil {
@@ -329,39 +324,10 @@ func (h *DataHandler) GetConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// map msg IDs to hashes
-	msgIDToHash := make(map[int][]byte)
-	for _, m := range messages {
-		msgIDToHash[m.ID] = m.Sha256
-	}
-
-	// reformat messages
-	type messageJSON struct {
-		Sha256       string     `json:"sha256"`
-		App          string     `json:"app"`
-		ParentSHA256 *string    `json:"parent_sha256,omitempty"`
-		Content      types.JSON `json:"content"`
-		SentAt       time.Time  `json:"sent_at"`
-	}
-	var messagesJSON []messageJSON
-	for _, m := range messages {
-		var parentSHA *string
-		if m.ParentID.Valid {
-			parentSHA = new(hex.EncodeToString(msgIDToHash[int(m.ParentID.Int)]))
-		}
-		messagesJSON = append(messagesJSON, messageJSON{
-			Sha256:       hex.EncodeToString(m.Sha256),
-			App:          m.App,
-			ParentSHA256: parentSHA,
-			Content:      m.Content,
-			SentAt:       m.SentAt,
-		})
-	}
-
 	// return response
 	if err := writeJSON(w, http.StatusOK, map[string]any{
-		"id":       conv.ID,
-		"messages": messagesJSON,
+		"app":       app,
+		"messages": messages,
 	}); err != nil {
 		h.logger.Printf("write json error: %v", err)
 	}
@@ -372,7 +338,7 @@ func (h *DataHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	var responseCount, toolCallCount, conversationCount int64
 	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.TableNames.Responses).Scan(&responseCount)
 	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.TableNames.ToolCalls).Scan(&toolCallCount)
-	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.TableNames.Conversations).Scan(&conversationCount)
+	h.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM "+models.ViewNames.Conversations).Scan(&conversationCount)
 
 	var latestResponse, latestToolCall, latestConversation *time.Time
 	var t sql.NullTime
@@ -382,7 +348,7 @@ func (h *DataHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX("+models.ToolCallColumns.CalledAt+") FROM "+models.TableNames.ToolCalls).Scan(&t); err == nil && t.Valid {
 		latestToolCall = &t.Time
 	}
-	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX("+models.ConversationColumns.UpdatedAt+") FROM "+models.TableNames.Conversations).Scan(&t); err == nil && t.Valid {
+	if err := h.db.QueryRowContext(r.Context(), "SELECT MAX("+models.ConversationColumns.LastMessageSentAt+") FROM "+models.ViewNames.Conversations).Scan(&t); err == nil && t.Valid {
 		latestConversation = &t.Time
 	}
 

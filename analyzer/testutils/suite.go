@@ -210,7 +210,6 @@ func (s *DBSuite) runCompose(ctx context.Context, dir string, args ...string) (s
 func (s *DBSuite) SetupTest() {
 	_, err := s.DB.Exec(`
 		TRUNCATE TABLE
-			conversations,
 			messages,
 			responses,
 			tool_calls,

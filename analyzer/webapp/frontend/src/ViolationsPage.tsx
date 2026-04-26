@@ -299,14 +299,13 @@ export default function ViolationsPage() {
                   <td>{v.policy_name}</td>
                   <td>{v.rule_index}</td>
                   <td>
-                    {v.type === 'conversation' && v.conversation_id ? (
+                    {v.type === 'conversation' && v.conversation_app ? (
                       <div>
                         <div>
-                          <Link to={`/conversations/${v.conversation_id}`}>Conversation {v.conversation_id}</Link>
+                          <Link to={`/conversations/${encodeURIComponent(v.conversation_app)}`}>Conversation: {v.conversation_app}</Link>
                         </div>
-                        {v.conversation_app && <div className="result-info">App: {v.conversation_app}</div>}
                         {v.conversation_updated_at && (
-                          <div className="result-info">Updated: {formatDate(v.conversation_updated_at)}</div>
+                          <div className="result-info">Last msg: {formatDate(v.conversation_updated_at)}</div>
                         )}
                       </div>
                     ) : (

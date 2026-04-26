@@ -54,23 +54,23 @@ export interface ToolCall {
   created_at: string;
 }
 
-export interface ConversationListItem {
-  id: number;
+export interface AppHistoryListItem {
+  app: string | null;
   last_message_sent_at: string | null;
 }
 
-export interface ConversationMessage {
-  sha256: string;
+export interface AppMessage {
+  id: number;
   app: string;
-  sent_at: string;
   content: unknown;
-  parent_sha256: string | null;
+  content_sha256: string;
+  parent_id: number | null;
   created_at: string;
 }
 
-export interface ConversationDetail {
-  id: number;
-  messages: ConversationMessage[];
+export interface AppHistoryDetail {
+  app: string;
+  messages: AppMessage[];
 }
 
 export interface PolicyRule {
@@ -97,11 +97,10 @@ export interface Violation {
   policy_name: string;
   rule_index: number;
   description: string;
-  message_id?: string;
+  message_id?: number;
   message_app?: string;
   message_sent_at?: string;
   message_content?: string;
-  conversation_id?: number;
   conversation_app?: string;
   conversation_updated_at?: string;
   created_at: string;
@@ -125,8 +124,8 @@ export const data = {
     request<ListResult<ToolCall>>(`/tool-calls?${new URLSearchParams(params)}`),
   toolCall: (id: number) => request<ToolCall>(`/tool-calls/${id}`),
   conversations: (params?: Record<string, string>) =>
-    request<ListResult<ConversationListItem>>(`/conversations?${new URLSearchParams(params)}`),
-  conversation: (id: number) => request<ConversationDetail>(`/conversations/${id}`),
+    request<ListResult<AppHistoryListItem>>(`/conversations?${new URLSearchParams(params)}`),
+  appHistory: (app: string) => request<AppHistoryDetail>(`/conversations/${encodeURIComponent(app)}`),
   apps: () => request<string[]>('/apps'),
   toolNames: () => request<string[]>('/tool-names'),
   stats: () => request<Stats>('/stats'),

@@ -76,7 +76,7 @@ func (s *Server) DidSendResponse(ctx context.Context, req *pb.DidSendResponseReq
 	}
 
 	// store conversation messages
-	if err := s.convSvc.StoreMessages(ctx, req.GetApp().GetValue(), req.GetContext(), req.GetResponse()); err != nil {
+	if _, err := s.convSvc.StoreMessages(ctx, req.GetApp().GetValue(), req.GetContext(), req.GetResponse()); err != nil {
 		s.logger.Printf("failed to store messages: %v", err)
 		return &pb.ServiceStatusResponse{Result: new(pb.ServiceStatusResponse_RESULT_ERROR), Msg: new("failed to store messages")}, nil
 	}

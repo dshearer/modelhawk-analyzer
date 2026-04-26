@@ -3,20 +3,17 @@ package convs
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"time"
 
-	"github.com/aarondl/null/v8"
-	"github.com/aarondl/sqlboiler/v4/boil"
+	"github.com/aarondl/sqlboiler/v4/queries"
 	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	pb "github.com/dshearer/modelhawk/gen/go/v0"
 	"github.com/dylan/modelhawk-analyzer/analyzer/hashing"
 	"github.com/dylan/modelhawk-analyzer/analyzer/models"
-	"github.com/gowebpki/jcs"
 	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 )
 
 type Service struct {
@@ -25,8 +22,8 @@ type Service struct {
 }
 
 type ConversationListItem struct {
-	ID                int        `json:"id"`
-	LastMessageSentAt *time.Time `json:"last_message_sent_at"`
+	App               string     `json:"app" boil:"app"`
+	LastMessageSentAt *time.Time `json:"last_message_sent_at" boil:"last_message_sent_at"`
 }
 
 func NewService(logger *log.Logger, db *sql.DB) *Service {
@@ -36,64 +33,11 @@ func NewService(logger *log.Logger, db *sql.DB) *Service {
 	}
 }
 
-func hashMessage(msg *pb.Message, app string, parent *models.Message) ([]byte, error) {
-	pbCanonMashal := func(m proto.Message) ([]byte, error) {
-		jsonBytes, err := protojson.Marshal(m)
-		if err != nil {
-			return nil, fmt.Errorf("failed to marshal proto message to JSON: %w", err)
-		}
-		canonJSON, err := jcs.Transform(jsonBytes)
-		if err != nil {
-			return nil, fmt.Errorf("failed to convert JSON to canonical form: %w", err)
-		}
-		return canonJSON, nil
-	}
-
-	// convert msg and app to canonical JSON
-	msgJSON, err := pbCanonMashal(msg)
-	if err != nil {
-		return nil, err
-	}
-
-	// make envelope for hashing
-	type messageForHash struct {
-		Msg          []byte `json:"message"`
-		App          string `json:"app"`
-		ParentSha256 []byte `json:"parent_sha256"`
-	}
-	m := messageForHash{
-		Msg: msgJSON,
-		App: app,
-	}
-	if parent != nil {
-		m.ParentSha256 = parent.Sha256
-	}
-
-	return hashing.Compute(&m)
-}
-
-func (s *Service) getMessageBySHA(ctx context.Context, sha []byte) (*models.Message, error) {
-	return models.Messages(models.MessageWhere.Sha256.EQ(sha)).One(ctx, s.db)
-}
-
 func (s *Service) storeMessage(ctx context.Context, app string, msg *pb.Message, parent *models.Message) (*models.Message, error) {
-	// hash message
-	hash, err := hashMessage(msg, app, parent)
+	// hash message content
+	hash, err := hashing.ComputeForProtoMsg(msg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash message: %w", err)
-	}
-
-	// retreive it from DB if we've seen it before
-	stored, err := s.getMessageBySHA(ctx, hash)
-	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("failed to fetch existing message: %w", err)
-		}
-	}
-
-	if stored != nil {
-		// already exists
-		return stored, nil
 	}
 
 	// convert to JSON
@@ -102,79 +46,82 @@ func (s *Service) storeMessage(ctx context.Context, app string, msg *pb.Message,
 		return nil, fmt.Errorf("failed to marshal message to JSON: %w", err)
 	}
 
-	// store it
-	stored = &models.Message{
-		App:     app,
-		Sha256:  hash,
-		Content: msgJSON,
-		SentAt:  msg.GetTimestamp().AsTime(),
-	}
+	var parentID any
 	if parent != nil {
-		stored.ParentID = null.IntFrom(parent.ID)
-	}
-	if err := stored.Insert(ctx, s.db, boil.Infer()); err != nil {
-		return nil, fmt.Errorf("failed to insert message: %w", err)
+		parentID = parent.ID
 	}
 
-	return stored, nil
+	const upsertAndReturnMessage = `
+WITH lock AS (
+	SELECT pg_advisory_xact_lock(
+		hashtext($1),
+		hashtext(encode($2, 'hex') || ':' || COALESCE($4::text, 'null'))
+	)
+),
+existing AS (
+	SELECT id, app, content, content_sha256, parent_id, created_at
+	FROM messages, lock
+	WHERE app = $1
+		AND content_sha256 = $2
+		AND parent_id IS NOT DISTINCT FROM $4::int
+	LIMIT 1
+),
+ins AS (
+	INSERT INTO messages (app, content, content_sha256, parent_id)
+	SELECT $1, $3::jsonb, $2, $4::int
+	FROM lock
+	WHERE NOT EXISTS (SELECT 1 FROM existing)
+	RETURNING id, app, content, content_sha256, parent_id, created_at
+)
+SELECT id, app, content, content_sha256, parent_id, created_at FROM ins
+UNION ALL
+SELECT id, app, content, content_sha256, parent_id, created_at FROM existing
+LIMIT 1;
+`
+
+	var stored models.Message
+	err = queries.Raw(upsertAndReturnMessage, app, hash, msgJSON, parentID).Bind(ctx, s.db, &stored)
+	if err != nil {
+		return nil, fmt.Errorf("failed to upsert message: %w", err)
+	}
+
+	return &stored, nil
 }
 
 func (s *Service) GetAllMessages(ctx context.Context) ([]*models.Message, error) {
 	return models.Messages().All(ctx, s.db)
 }
 
-func (s *Service) List(ctx context.Context, page, perPage int) ([]ConversationListItem, int64, error) {
+func (s *Service) List(ctx context.Context, page, perPage int) ([]*models.Conversation, int64, error) {
 	offset := (page - 1) * perPage
 
+	// count convs
 	total, err := models.Conversations().Count(ctx, s.db)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count conversations: %w", err)
 	}
 
-	query := "SELECT c." + models.ConversationColumns.ID + ", m." + models.MessageColumns.SentAt +
-		" FROM " + models.TableNames.Conversations + " c" +
-		" LEFT JOIN " + models.TableNames.Messages + " m" +
-		" ON c." + models.ConversationColumns.LatestMessageID + " = m." + models.MessageColumns.ID +
-		" ORDER BY m." + models.MessageColumns.SentAt + " DESC" +
-		" LIMIT $1 OFFSET $2"
-
-	rows, err := s.db.QueryContext(ctx, query, perPage, offset)
+	// get convs
+	convs, err := models.Conversations(qm.OrderBy(models.ConversationColumns.LastMessageSentAt+" DESC"), qm.Limit(perPage), qm.Offset(offset)).All(ctx, s.db)
 	if err != nil {
-		return nil, 0, fmt.Errorf("list conversations: %w", err)
-	}
-	defer rows.Close()
-
-	items := make([]ConversationListItem, 0, perPage)
-	for rows.Next() {
-		var item ConversationListItem
-		var sentAt sql.NullTime
-		if err := rows.Scan(&item.ID, &sentAt); err != nil {
-			return nil, 0, fmt.Errorf("scan conversation row: %w", err)
-		}
-		if sentAt.Valid {
-			t := sentAt.Time
-			item.LastMessageSentAt = &t
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("iterate conversation rows: %w", err)
-	}
-	if items == nil {
-		items = []ConversationListItem{}
+		return nil, 0, fmt.Errorf("fetch convs: %w", err)
 	}
 
-	return items, total, nil
+	return convs, total, nil
 }
 
-func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.Message, resp *pb.Message) error {
+// Returns stored messages, leaf first.
+func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.Message, resp *pb.Message) (models.MessageSlice, error) {
+	storedMessages := make(models.MessageSlice, 0, len(context)+1)
+
 	// store messages
 	var parent *models.Message
 	for _, msg := range context {
 		stored, err := s.storeMessage(ctx, app, msg, parent)
 		if err != nil {
-			return err
+			return nil, err
 		}
+		storedMessages = append(storedMessages, stored)
 		parent = stored
 	}
 
@@ -182,59 +129,43 @@ func (s *Service) StoreMessages(ctx context.Context, app string, context []*pb.M
 	if resp != nil {
 		stored, err := s.storeMessage(ctx, app, resp, parent)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		parent = stored
+		storedMessages = append(storedMessages, stored)
 	}
 
-	if parent == nil {
-		return nil
-	}
-
-	// update conversation
-	conv, err := models.Conversations(models.ConversationWhere.App.EQ(app)).One(ctx, s.db)
-	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("failed to fetch conversation: %w", err)
-		}
-
-		// make conversation
-		conv = &models.Conversation{
-			App:             app,
-			LatestMessageID: parent.ID,
-		}
-		if err := conv.Insert(ctx, s.db, boil.Infer()); err != nil {
-			return fmt.Errorf("failed to insert conversation: %w", err)
-		}
-	} else {
-		// update existing conversation
-		conv.LatestMessageID = parent.ID
-		if _, err := conv.Update(ctx, s.db, boil.Infer()); err != nil {
-			return fmt.Errorf("failed to update conversation: %w", err)
-		}
-	}
-
-	return nil
+	slices.Reverse(storedMessages)
+	return storedMessages, nil
 }
 
-func (s *Service) GetFullConversation(ctx context.Context, convID int) (*models.Conversation, models.MessageSlice, error) {
-	// get conversation
-	conv, err := models.FindConversation(ctx, s.db, convID)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	// get messages
+func (s *Service) GetSession(ctx context.Context, leafMsgID int) (models.MessageSlice, error) {
 	query := "WITH RECURSIVE tree AS (" +
 		" SELECT * FROM " + models.TableNames.Messages + " WHERE " + models.MessageColumns.ID + " = $1" +
 		" UNION ALL" +
 		" SELECT m.* FROM " + models.TableNames.Messages + " m" +
 		" JOIN tree t ON m." + models.MessageColumns.ID + " = t." + models.MessageColumns.ParentID +
 		") SELECT * FROM tree"
-	messages, err := models.Messages(qm.SQL(query, conv.LatestMessageID)).All(ctx, s.db)
+	messages, err := models.Messages(qm.SQL(query, leafMsgID)).All(ctx, s.db)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
+	}
+	if len(messages) == 0 {
+		return nil, sql.ErrNoRows
+	}
+	return messages, nil
+}
+
+func (s *Service) GetFullConversation(ctx context.Context, app string) (models.MessageSlice, error) {
+	messages, err := models.Messages(
+		models.MessageWhere.App.EQ(app),
+		qm.OrderBy(models.MessageColumns.CreatedAt+" DESC, "+models.MessageColumns.ID+" DESC"),
+	).All(ctx, s.db)
+	if err != nil {
+		return nil, err
+	}
+	if len(messages) == 0 {
+		return nil, sql.ErrNoRows
 	}
 
-	return conv, messages, nil
+	return messages, nil
 }

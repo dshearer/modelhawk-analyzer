@@ -107,7 +107,6 @@ func main() {
 	}
 
 	root.AddCommand(usersCmd(openDB))
-	root.AddCommand(remakeConvsCmd(openDB))
 	root.AddCommand(copilotCmd(openDB))
 	root.AddCommand(dbCmd(openDB))
 

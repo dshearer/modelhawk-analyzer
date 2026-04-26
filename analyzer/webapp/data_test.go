@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
-	"time"
 
 	"github.com/aarondl/sqlboiler/v4/boil"
 	"github.com/aarondl/sqlboiler/v4/types"
@@ -78,38 +77,25 @@ func (s *dataTestSuite) seedViolations() {
 	)))
 
 	message1 := &models.Message{
-		Sha256:  []byte("message-sha-1"),
-		App:     "app-a",
-		SentAt:  time.Now().UTC(),
-		Content: types.JSON([]byte(`{"text":"hello 1"}`)),
+		App:           "app-a",
+		Content:       types.JSON([]byte(`{"text":"hello 1"}`)),
+		ContentSha256: []byte("message-sha-1"),
 	}
 	s.Require().NoError(message1.Insert(ctx, s.DB, boil.Whitelist(
-		models.MessageColumns.Sha256,
 		models.MessageColumns.App,
-		models.MessageColumns.SentAt,
 		models.MessageColumns.Content,
+		models.MessageColumns.ContentSha256,
 	)))
 
 	message2 := &models.Message{
-		Sha256:  []byte("message-sha-2"),
-		App:     "app-b",
-		SentAt:  time.Now().UTC(),
-		Content: types.JSON([]byte(`{"text":"hello 2"}`)),
+		App:           "app-b",
+		Content:       types.JSON([]byte(`{"text":"hello 2"}`)),
+		ContentSha256: []byte("message-sha-2"),
 	}
 	s.Require().NoError(message2.Insert(ctx, s.DB, boil.Whitelist(
-		models.MessageColumns.Sha256,
 		models.MessageColumns.App,
-		models.MessageColumns.SentAt,
 		models.MessageColumns.Content,
-	)))
-
-	conversation := &models.Conversation{
-		App:             "conv-app",
-		LatestMessageID: message1.ID,
-	}
-	s.Require().NoError(conversation.Insert(ctx, s.DB, boil.Whitelist(
-		models.ConversationColumns.App,
-		models.ConversationColumns.LatestMessageID,
+		models.MessageColumns.ContentSha256,
 	)))
 
 	messageViolationA := &models.MessageRuleViolation{
@@ -139,15 +125,15 @@ func (s *dataTestSuite) seedViolations() {
 	)))
 
 	conversationViolation := &models.ConversationRuleViolation{
-		FrozenPolicyID: frozenA.ID,
-		RuleIndex:      1,
-		ConversationID: conversation.ID,
-		Description:    "conversation violation a",
+		FrozenPolicyID:  frozenA.ID,
+		RuleIndex:       1,
+		ConversationApp: message1.App,
+		Description:     "conversation violation a",
 	}
 	s.Require().NoError(conversationViolation.Insert(ctx, s.DB, boil.Whitelist(
 		models.ConversationRuleViolationColumns.FrozenPolicyID,
 		models.ConversationRuleViolationColumns.RuleIndex,
-		models.ConversationRuleViolationColumns.ConversationID,
+		models.ConversationRuleViolationColumns.ConversationApp,
 		models.ConversationRuleViolationColumns.Description,
 	)))
 }

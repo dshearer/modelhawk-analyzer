@@ -23,9 +23,9 @@ CREATE TABLE IF NOT EXISTS conversation_rule_violation (
     id SERIAL PRIMARY KEY,
     frozen_policy_id INT NOT NULL REFERENCES frozen_policy(id),
     rule_index INT NOT NULL,
-    conversation_id INT NOT NULL REFERENCES conversations(id),
+    conversation_app VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (frozen_policy_id, rule_index, conversation_id)
+    UNIQUE (frozen_policy_id, rule_index, conversation_app)
 );
